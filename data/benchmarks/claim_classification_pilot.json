@@ -1,0 +1,40 @@
+{
+  "benchmark_name": "CiteGuard Claim Classification Synthetic Pilot",
+  "version": "1.0",
+  "is_synthetic": true,
+  "description": "30 synthetic pilot statements matching CiteGuard_DRC Review.pptx Slide 9 (10 cited factual, 10 uncited factual, 10 non-factual). NOT real scientific manuscript evaluation data.",
+  "items": [
+    {"id": "CC01", "text": "Model X achieved 98% accuracy on 10,000 dermatology images [12].", "cited_markers": ["[12]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC02", "text": "Drug A reduced 5-year mortality by 22% in adults [3].", "cited_markers": ["[3]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC03", "text": "The randomized trial enrolled 1,200 participants across four hospitals [7].", "cited_markers": ["[7]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC04", "text": "Solar panel efficiency increased from 19% to 24% under laboratory testing [1].", "cited_markers": ["[1]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC05", "text": "High sodium intake is associated with elevated blood pressure [5].", "cited_markers": ["[5]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC06", "text": "The transformer architecture improved F1-score by 4.2 points [9].", "cited_markers": ["[9]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC07", "text": "Air pollution exposure increased hospital admissions by 11% [14].", "cited_markers": ["[14]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC08", "text": "Early screening improved five-year survival rates in localized cases [2].", "cited_markers": ["[2]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC09", "text": "Catalyst B lowered reaction latency by 35% at 60 C [8].", "cited_markers": ["[8]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC10", "text": "Intervention Z showed 87% sensitivity across 500 clinical samples [4].", "cited_markers": ["[4]"], "expected_class": "CITED_FACTUAL", "is_synthetic": true},
+
+    {"id": "CC11", "text": "The five-year survival rate is 93.5% in localized melanoma.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC12", "text": "Smoking causes lung cancer and increases cardiovascular mortality.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC13", "text": "Deep learning models achieved 91% accuracy on the benchmark dataset.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC14", "text": "Regular exercise significantly reduces systolic blood pressure in adults.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC15", "text": "The dataset contains 50,000 labeled images collected over three years.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC16", "text": "Antibiotic overuse is linked to higher incidence of resistant infections.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC17", "text": "Vaccine efficacy reached 89% against symptomatic infection in trials.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC18", "text": "Insulin therapy lowers blood glucose levels in diabetic patients.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC19", "text": "The proposed compression method decreased inference latency by 40%.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+    {"id": "CC20", "text": "Deforestation accounts for roughly 10% of global carbon emissions.", "cited_markers": [], "expected_class": "UNCITED_FACTUAL", "is_synthetic": true},
+
+    {"id": "CC21", "text": "We believe deep learning is the most promising approach for healthcare.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC22", "text": "In this paper, we explore recent advances in citation auditing.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC23", "text": "Section 3 presents the experimental design and dataset details.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC24", "text": "In future work we will evaluate additional multilingual benchmarks.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC25", "text": "The remainder of this paper is organized into five sections.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC26", "text": "Figure 2 illustrates the overall architecture of our system.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC27", "text": "In our opinion, manual verification remains an interesting challenge.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC28", "text": "Table 1 summarizes the hyperparameters selected during development.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC29", "text": "More research is needed in this area.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true},
+    {"id": "CC30", "text": "Acknowledgements: We thank the laboratory team for helpful feedback.", "cited_markers": [], "expected_class": "NON_FACTUAL", "is_synthetic": true}
+  ]
+}

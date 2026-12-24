@@ -80,6 +80,7 @@ class OpenAICompatibleClient:
         self._batch_cache: dict[str, dict[str, Any]] = {}
         self.cache_hits = 0
         self.recovered_temporary_errors = 0
+        self.recovered_temporary_errors = 0
 
     @staticmethod
     def _retry_after_seconds(error: urllib.error.HTTPError) -> float:
@@ -162,12 +163,13 @@ class OpenAICompatibleClient:
                 if error.code == 429:
                     if attempt + 1 >= max_attempts:
                         raise RateLimitError(
-                            "Groq HTTP 429 free-tier rate/quota limit reached after "
+                            "LLM HTTP 429 rate/quota limit reached after "
                             f"{max_attempts} bounded attempts: {detail}"
                         ) from error
                     retry_after = self._retry_after_seconds(error)
                     delay = retry_after if retry_after > 0 else 2 ** attempt
                     delay = min(delay, 60.0)
+                    recovered_for_request = True
                     time.sleep(delay)
                     continue
                 raise LLMUnavailableError(
@@ -177,6 +179,9 @@ class OpenAICompatibleClient:
                 raise LLMUnavailableError(
                     f"LLM provider request failed: {error}"
                 ) from error
+
+        if recovered_for_request:
+            self.recovered_temporary_errors += 1
 
         try:
             content = response_payload["choices"][0]["message"]["content"]
@@ -202,6 +207,7 @@ class GroqSDKClient:
         self.model = config.model
         self._batch_cache: dict[str, dict[str, Any]] = {}
         self.cache_hits = 0
+        self.recovered_temporary_errors = 0
         if not config.api_key:
             raise LLMUnavailableError(
                 "No Groq API key is configured. Set CITEGUARD_LLM_API_KEY "
@@ -267,12 +273,11 @@ class GroqSDKClient:
                         ) from error
                     retry_after = 0.0
                     if sdk_response is not None:
-                        retry_after = float(
-                            getattr(sdk_response, "headers", {}).get(
-                                "retry-after", "0"
-                            )
-                            or 0
-                        )
+                        raw_ra = getattr(sdk_response, "headers", {}).get("retry-after", "0")
+                        try:
+                            retry_after = max(0.0, float(raw_ra or 0))
+                        except (TypeError, ValueError):
+                            retry_after = 0.0
                     delay = retry_after if retry_after > 0 else 2 ** attempt
                     time.sleep(min(delay, 60.0))
                     recovered_for_request = True

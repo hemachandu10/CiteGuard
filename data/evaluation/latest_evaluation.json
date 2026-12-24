@@ -1,0 +1,843 @@
+{
+  "notice": "All pilot benchmark numbers below are from SYNTHETIC pilot datasets and must NOT be presented as real scientific corpus accuracy.",
+  "claim_classification_pilot": {
+    "benchmark_name": "CiteGuard Claim Classification Synthetic Pilot",
+    "is_synthetic": true,
+    "metrics": {
+      "count": 30,
+      "accuracy": 0.9333,
+      "macro_precision": 0.75,
+      "macro_recall": 0.7,
+      "macro_f1": 0.7222,
+      "per_class": {
+        "CITED_FACTUAL": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "UNCITED_FACTUAL": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889
+        },
+        "NON_FACTUAL": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "CLASSIFICATION_UNCERTAIN": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "details": [
+      {
+        "id": "CC01",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC02",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC03",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC04",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC05",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC06",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC07",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC08",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC09",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC10",
+        "expected": "CITED_FACTUAL",
+        "predicted": "CITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual assertion with attributed citation marker(s)."
+      },
+      {
+        "id": "CC11",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC12",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC13",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC14",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC15",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "CLASSIFICATION_UNCERTAIN",
+        "correct": false,
+        "reason": "Declarative statement lacks strong factual or non-factual cues; retained for review."
+      },
+      {
+        "id": "CC16",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC17",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC18",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "CLASSIFICATION_UNCERTAIN",
+        "correct": false,
+        "reason": "Declarative statement lacks strong factual or non-factual cues; retained for review."
+      },
+      {
+        "id": "CC19",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC20",
+        "expected": "UNCITED_FACTUAL",
+        "predicted": "UNCITED_FACTUAL",
+        "correct": true,
+        "reason": "Factual scientific assertion without an attributed citation."
+      },
+      {
+        "id": "CC21",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Subjective opinion or value judgment."
+      },
+      {
+        "id": "CC22",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Paper structure, intention, transition, or administrative statement."
+      },
+      {
+        "id": "CC23",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Paper structure, intention, transition, or administrative statement."
+      },
+      {
+        "id": "CC24",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Paper structure, intention, transition, or administrative statement."
+      },
+      {
+        "id": "CC25",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Paper structure, intention, transition, or administrative statement."
+      },
+      {
+        "id": "CC26",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Paper structure, intention, transition, or administrative statement."
+      },
+      {
+        "id": "CC27",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Subjective opinion or value judgment."
+      },
+      {
+        "id": "CC28",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Paper structure, intention, transition, or administrative statement."
+      },
+      {
+        "id": "CC29",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Generic narrative transition statement."
+      },
+      {
+        "id": "CC30",
+        "expected": "NON_FACTUAL",
+        "predicted": "NON_FACTUAL",
+        "correct": true,
+        "reason": "Paper structure, intention, transition, or administrative statement."
+      }
+    ]
+  },
+  "fine_grained_mismatch_pilot": {
+    "benchmark_name": "CiteGuard Fine-Grained Scientific Mismatch Synthetic Benchmark",
+    "is_synthetic": true,
+    "pair_count": 36,
+    "nli_backend": "lexical_heuristic_nli",
+    "systems": {
+      "retrieval_plus_nli_baseline": {
+        "verdict_metrics": {
+          "count": 36,
+          "accuracy": 0.2778,
+          "macro_precision": 0.5011,
+          "macro_recall": 0.6133,
+          "macro_f1": 0.2532,
+          "per_class": {
+            "SUPPORTED": {
+              "tp": 8,
+              "fp": 10,
+              "fn": 2,
+              "precision": 0.4444,
+              "recall": 0.8,
+              "f1": 0.5714
+            },
+            "CONTRADICTED": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 24,
+              "precision": 1.0,
+              "recall": 0.04,
+              "f1": 0.0769
+            },
+            "INSUFFICIENT_EVIDENCE": {
+              "tp": 1,
+              "fp": 16,
+              "fn": 0,
+              "precision": 0.0588,
+              "recall": 1.0,
+              "f1": 0.1111
+            }
+          }
+        },
+        "mismatch_metrics": {
+          "count": 36,
+          "tp": 0,
+          "fp": 0,
+          "tn": 10,
+          "fn": 26,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "category_accuracy": 0.0
+        }
+      },
+      "citeguard_without_attribute_alignment": {
+        "verdict_metrics": {
+          "count": 36,
+          "accuracy": 0.2778,
+          "macro_precision": 0.5011,
+          "macro_recall": 0.6133,
+          "macro_f1": 0.2532,
+          "per_class": {
+            "SUPPORTED": {
+              "tp": 8,
+              "fp": 10,
+              "fn": 2,
+              "precision": 0.4444,
+              "recall": 0.8,
+              "f1": 0.5714
+            },
+            "CONTRADICTED": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 24,
+              "precision": 1.0,
+              "recall": 0.04,
+              "f1": 0.0769
+            },
+            "INSUFFICIENT_EVIDENCE": {
+              "tp": 1,
+              "fp": 16,
+              "fn": 0,
+              "precision": 0.0588,
+              "recall": 1.0,
+              "f1": 0.1111
+            }
+          }
+        },
+        "mismatch_metrics": {
+          "count": 36,
+          "tp": 0,
+          "fp": 0,
+          "tn": 10,
+          "fn": 26,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "category_accuracy": 0.0
+        }
+      },
+      "citeguard_without_dual_verification": {
+        "verdict_metrics": {
+          "count": 36,
+          "accuracy": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "per_class": {
+            "SUPPORTED": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "CONTRADICTED": {
+              "tp": 25,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "INSUFFICIENT_EVIDENCE": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          }
+        },
+        "mismatch_metrics": {
+          "count": 36,
+          "tp": 26,
+          "fp": 0,
+          "tn": 10,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "category_accuracy": 1.0
+        }
+      },
+      "full_citeguard": {
+        "verdict_metrics": {
+          "count": 36,
+          "accuracy": 1.0,
+          "macro_precision": 1.0,
+          "macro_recall": 1.0,
+          "macro_f1": 1.0,
+          "per_class": {
+            "SUPPORTED": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "CONTRADICTED": {
+              "tp": 25,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "INSUFFICIENT_EVIDENCE": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          }
+        },
+        "mismatch_metrics": {
+          "count": 36,
+          "tp": 26,
+          "fp": 0,
+          "tn": 10,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "category_accuracy": 1.0
+        },
+        "dual_verification_agreement": {
+          "pairs": 24,
+          "agreement_rate": 1.0,
+          "changed_verdict_rate": 0.0
+        }
+      }
+    },
+    "details": [
+      {
+        "example_id": "MM01",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM02",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM03",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM04",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM05",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM06",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM07",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM08",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM09",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM10",
+        "expected_verdict": "SUPPORTED",
+        "predicted_verdict": "SUPPORTED",
+        "expected_mismatch": null,
+        "predicted_mismatches": [],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM11",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "NUMERICAL_MISMATCH",
+        "predicted_mismatches": [
+          "NUMERICAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM12",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "NUMERICAL_MISMATCH",
+        "predicted_mismatches": [
+          "NUMERICAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM13",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "NUMERICAL_MISMATCH",
+        "predicted_mismatches": [
+          "NUMERICAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM14",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "NUMERICAL_MISMATCH",
+        "predicted_mismatches": [
+          "NUMERICAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM15",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "NUMERICAL_MISMATCH",
+        "predicted_mismatches": [
+          "NUMERICAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM16",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "POPULATION_MISMATCH",
+        "predicted_mismatches": [
+          "POPULATION_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM17",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "POPULATION_MISMATCH",
+        "predicted_mismatches": [
+          "POPULATION_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM18",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "POPULATION_MISMATCH",
+        "predicted_mismatches": [
+          "POPULATION_MISMATCH",
+          "MISSING_CONTEXT"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM19",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "POPULATION_MISMATCH",
+        "predicted_mismatches": [
+          "POPULATION_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM20",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "CAUSAL_OVERSTATEMENT",
+        "predicted_mismatches": [
+          "CAUSAL_OVERSTATEMENT"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM21",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "CAUSAL_OVERSTATEMENT",
+        "predicted_mismatches": [
+          "CAUSAL_OVERSTATEMENT"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM22",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "CAUSAL_OVERSTATEMENT",
+        "predicted_mismatches": [
+          "CAUSAL_OVERSTATEMENT"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM23",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "CAUSAL_OVERSTATEMENT",
+        "predicted_mismatches": [
+          "CAUSAL_OVERSTATEMENT",
+          "MISSING_CONTEXT"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM24",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "SCOPE_MISMATCH",
+        "predicted_mismatches": [
+          "SCOPE_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM25",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "SCOPE_MISMATCH",
+        "predicted_mismatches": [
+          "SCOPE_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM26",
+        "expected_verdict": "INSUFFICIENT_EVIDENCE",
+        "predicted_verdict": "INSUFFICIENT_EVIDENCE",
+        "expected_mismatch": "SCOPE_MISMATCH",
+        "predicted_mismatches": [
+          "SCOPE_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM27",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "SAMPLE_SIZE_MISMATCH",
+        "predicted_mismatches": [
+          "SAMPLE_SIZE_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM28",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "SAMPLE_SIZE_MISMATCH",
+        "predicted_mismatches": [
+          "SAMPLE_SIZE_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM29",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "OUTCOME_MISMATCH",
+        "predicted_mismatches": [
+          "OUTCOME_MISMATCH",
+          "DIRECTIONAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM30",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "OUTCOME_MISMATCH",
+        "predicted_mismatches": [
+          "OUTCOME_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM31",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "INTERVENTION_MISMATCH",
+        "predicted_mismatches": [
+          "INTERVENTION_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM32",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "TEMPORAL_MISMATCH",
+        "predicted_mismatches": [
+          "TEMPORAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM33",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "EXPERIMENTAL_CONDITION_MISMATCH",
+        "predicted_mismatches": [
+          "EXPERIMENTAL_CONDITION_MISMATCH",
+          "MISSING_CONTEXT"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM34",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "DIRECTIONAL_MISMATCH",
+        "predicted_mismatches": [
+          "DIRECTIONAL_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM35",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "MISSING_CONTEXT",
+        "predicted_mismatches": [
+          "MISSING_CONTEXT"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      },
+      {
+        "example_id": "MM36",
+        "expected_verdict": "CONTRADICTED",
+        "predicted_verdict": "CONTRADICTED",
+        "expected_mismatch": "INTERVENTION_MISMATCH",
+        "predicted_mismatches": [
+          "INTERVENTION_MISMATCH"
+        ],
+        "verdict_correct": true,
+        "mismatch_correct": true
+      }
+    ]
+  }
+}

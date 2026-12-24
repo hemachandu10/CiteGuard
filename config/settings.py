@@ -15,5 +15,11 @@ DATA_DIR = PROJECT_ROOT / "data"
 UPLOADS_DIR = DATA_DIR / "uploads"
 PROCESSED_DIR = DATA_DIR / "processed"
 CHECKPOINT_DIR = DATA_DIR / "checkpoints"
-LLM_PROVIDER = os.getenv("CITEGUARD_LLM_PROVIDER", "openai")
-LLM_MODEL = os.getenv("CITEGUARD_LLM_MODEL", "gpt-4o-mini")
+CACHE_DIR = DATA_DIR / "cache"
+BENCHMARKS_DIR = DATA_DIR / "benchmarks"
+EVALUATION_DIR = DATA_DIR / "evaluation"
+REFERENCE_PDFS_DIR = DATA_DIR / "reference_pdfs"
+
+LLM_PROVIDER = os.getenv("CITEGUARD_LLM_PROVIDER", "none")
+LLM_MODEL = os.getenv("CITEGUARD_LLM_MODEL", "openai/gpt-oss-20b")
+FALLBACK_PROVIDERS = os.getenv("CITEGUARD_FALLBACK_PROVIDERS", "")

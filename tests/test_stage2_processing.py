@@ -593,6 +593,8 @@ def test_wide_mixed_metadata_and_abstract_block_is_retained_for_review() -> None
 
 @pytest.mark.parametrize("sample_pdf", SAMPLE_PDFS, ids=lambda path: path.name)
 def test_real_sample_pdfs_process_without_modifying_sources(sample_pdf: Path) -> None:
+    if not sample_pdf.is_file():
+        pytest.skip(f"Optional gitignored sample PDF not present locally: {sample_pdf.name}")
     original_bytes = sample_pdf.read_bytes()
     result = process_manuscript(original_bytes, sample_pdf.name)
 
@@ -617,6 +619,8 @@ def test_real_sample_pdfs_process_without_modifying_sources(sample_pdf: Path) ->
 def test_sample_pdf_citation_metrics_after_metadata_exclusion(
     sample_pdf: Path, expected_citations: int, expected_mapped: int
 ) -> None:
+    if not sample_pdf.is_file():
+        pytest.skip(f"Optional gitignored sample PDF not present locally: {sample_pdf.name}")
     result = process_manuscript(sample_pdf.read_bytes(), sample_pdf.name)
 
     assert len(result["citations"]) == expected_citations

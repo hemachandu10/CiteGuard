@@ -1,0 +1,22 @@
+# CiteGuard — Known Limitations
+
+## Scientific & Methodological Limitations
+
+1. **Evidence-auditing, not absolute truth:** CiteGuard evaluates alignment between claims and retrieved/cited evidence. A `SUPPORTED` verdict only means the provided source aligns with the claim, not that the underlying science is universally true.
+2. **Synthetic pilot evaluation:** Current benchmark scores (`EVALUATION.md`) are from small synthetic pilot datasets (30 classification statements + 36 mismatch pairs). Real-world evaluation on SciFact and manually annotated manuscripts with neural NLI and configured LLM judges remains future work.
+3. **Rule-based attribute extraction limits:** Deterministic regex extraction works reliably on explicit numerical, sample-size, population, causal, directional, temporal, and experimental-condition phrasings, but can miss implicit paraphrases, complex statistical expressions (e.g., confidence intervals, hazard ratios, nested subgroups), and cross-sentence coreference.
+4. **Heuristic default NLI & retrieval:** On a 4 GB RAM laptop, CiteGuard defaults to `bm25_tfidf` retrieval and `lexical_heuristic_nli` (explicitly labeled as such, never pretending to be a neural model). Optional dense retrieval (`CITEGUARD_DENSE_RETRIEVAL=1`) and neural NLI (`CITEGUARD_NLI_ENABLED=1`) require installing `torch`/`transformers`/`sentence-transformers`/`faiss-cpu` on higher-RAM hardware.
+5. **Dual verification independence:** When only one LLM provider is configured, pass 2 is honestly labeled `separate_pass_same_model` (not statistically independent). True cross-model independence requires configuring at least two free-tier providers with API keys in `.env`.
+
+## Engineering & Environment Limitations
+
+1. **Absent sample PDFs in clone:** `paper 1.pdf`, `paper 2.pdf`, and `paper 3.pdf` referenced in `tests/test_stage2_processing.py` are gitignored and not present in `data/uploads/`. Those 6 parameterized tests now cleanly `pytest.skip` when the PDF is absent while keeping every assertion completely intact whenever the PDFs are restored. (`2612.14537v1_d2e89868.pdf` is present and tested.)
+2. **Real PDF bibliography parsing (`2612.14537v1_d2e89868.pdf`) — FIXED:** Previously 20/30 citations were unresolved because a `doi:` line inside Reference `[4]` triggered `journal_publication_details` continuation across References `[5]`–`[16]`, and Appendix A spilled into references. Surgical fixes in `modules/pdf_processing/processor.py` and `modules/citation_extraction/extractor.py` improved mapping from **10/30 (33.3%) → 31/31 (100.0%) mapped, 0 unresolved** across 27 extracted references (with synthetic PDF regression tests).
+3. **Rule-based classification conservatism:** On the first 30 sentences of `2612.14537v1_d2e89868.pdf`, 14 declarative prose statements (and 1 multi-column author line) remain `CLASSIFICATION_UNCERTAIN` offline to avoid silently dropping factual statements. Configuring a free-tier LLM resolves uncertain items automatically.
+4. **Offline `SOURCE_UNAVAILABLE` behavior:** Without local reference PDFs in `data/reference_pdfs/` or `allow_online_lookup=True`, cited and uncited factual claims honestly report `SOURCE_UNAVAILABLE` (0 fabricated evidence quotes, 0 false contradictions).
+5. **Scanned PDFs / OCR:** Scanned image-only pages yield warnings; OCR is not implemented.
+6. **Live API integrations not exercised in CI:** All 5 scholarly adapters (arXiv, OpenAlex, Semantic Scholar, PubMed, Europe PMC) and all 4 LLM failure modes (429/daily quota, timeout, 5xx, 401/403 auth, malformed response) are verified with mocked unit tests. No `.env` file or API keys were present, so live calls should be validated once free-tier keys are added.
+7. **Paywalled cited papers:** Exact referenced papers behind publisher paywalls without open-access PDFs/abstracts are reported as `SOURCE_UNAVAILABLE` (not `CONTRADICTED`). Users may place PDFs locally in `data/reference_pdfs/` named by reference ID (e.g., `ref_12.pdf`) or arXiv ID.
+8. **Reference repository licensing:** `HallucinationNerd_Reference` contains no `LICENSE` file; therefore no code was copied from it.
+9. **Legacy tracked checkpoints:** Two old checkpoint JSON files remain tracked from the initial commit `fc7cccd`; `.gitignore` now blocks all *new* `data/checkpoints/*` files and all `*.pdf` files.
+10. **Python 3.15 deprecation warning:** PyMuPDF emits a `typing.ByteString` deprecation warning under Python 3.15.3 (harmless; upstream dependency).

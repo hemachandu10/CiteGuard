@@ -1,266 +1,104 @@
 # CiteGuard
 
-CiteGuard is an academic research project for studying scientific citation
-support. **Stage 2** implements local manuscript PDF processing, bibliography
-extraction, in-text citation extraction, and citation-to-reference mapping.
-**Stage 3A** optionally adds LLM-based claim identification and atomic claim
-decomposition. Citation-bearing sentences are still candidates only and are
-not judged for factual support.
+**An Evidence-Aware Framework for Fine-Grained Scientific Claim Verification and Citation Misrepresentation Detection**
 
-## Stage 2 status
+CiteGuard is an evidence-auditing framework for research manuscripts. It extracts traceable text and citations from uploaded PDFs, decomposes and classifies atomic factual claims, attributes each claim to its intended citation marker, retrieves evidence from exact cited papers or five free scholarly APIs, aligns 11 scientific attributes to detect fine-grained mismatches, selectively runs dual verification for disputed cited claims, aggregates citation-level verdicts, and exports downloadable reports (JSON, Markdown, HTML, PDF).
 
-Implemented:
+> **Academic Disclosure:** CiteGuard evaluates alignment between claims and retrieved/cited evidence. It does **not** establish absolute scientific truth.
 
-- Single-PDF upload with validation and local, collision-safe storage.
-- PyMuPDF page text, text blocks, coordinates, metadata, paragraphs, and
-  traceable sentence extraction.
-- Conservative, layout-aware segmentation of publication metadata from
-  manuscript content, with uncertain blocks retained for review.
-- Reference-section separation and conservative entry metadata extraction.
-- Rule-based numbered and author-year citation detection and mapping.
-- JSON output under `data/processed/` and an interactive Streamlit results view.
+## Four Research Contributions
 
-Not implemented: final claim classification, external evidence retrieval,
-NLI/evidence verification, mismatch detection, or final verification reports.
-These belong to later stages.
+1. **Scientific Attribute Alignment (`modules/mismatch_detection/`):** Extracts and compares 11 scientific attributes (numerical values/percentages, sample size, population, intervention, outcomes, direction, causal strength, temporal scope, experimental conditions, scope/generalization, missing context/qualifiers) rather than relying only on semantic similarity.
+2. **Atomic Claim–Citation Attribution (`modules/claim_decomposition/`):** Decomposes compound sentences into atomic claims and scopes each claim to its intended citation marker(s), preserving full traceability (`sentence → paragraph → page → marker → reference → atomic claim`).
+3. **Selective Dual Verification (`modules/evidence_verification/dual_verification.py`):** Runs a second verification pass only for disputed/uncertain cited claims, retaining both passes, reporting agreement/disagreement transparently, and honestly labeling model/evidence independence.
+4. **Fine-Grained Mismatch Benchmark (`data/benchmarks/`, `modules/evaluation/`):** Reproducible synthetic pilot benchmarks (30 classification statements + 36 controlled mismatch pairs covering all 11 categories) paired with real-dataset SciFact evaluation.
 
-## Project structure
+## Technologies & Architecture
 
-```text
-CiteGuard/
-├── app.py
-├── config/
-├── modules/
-│   ├── pdf_processing/
-│   │   ├── pipeline.py
-│   │   ├── processor.py
-│   │   └── storage.py
-│   ├── citation_extraction/
-│   │   └── extractor.py
-│   ├── claim_identification/     # planned
-│   ├── claim_decomposition/      # planned
-│   ├── evidence_retrieval/       # planned
-│   ├── evidence_verification/    # planned
-│   ├── mismatch_detection/       # planned
-│   └── report_generation/        # planned
-├── data/
-│   ├── uploads/
-│   └── processed/
-├── tests/
-└── utils/
-```
+- **Core:** Python (`3.15.3` in existing `.venv`), Streamlit (`1.69.0`), PyMuPDF (`1.28.2`), `pytest`, `python-dotenv`, `requests`, `groq`.
+- **Hardware-friendly defaults (4 GB RAM, ₹0 budget):** Pure-Python **BM25+TF-IDF** retrieval (`bm25_tfidf`) and transparent lexical heuristic NLI (`lexical_heuristic_nli`). Optional neural NLI (`CITEGUARD_NLI_ENABLED=1`) and dense Sentence-Transformers/FAISS (`CITEGUARD_DENSE_RETRIEVAL=1`) are modular hooks disabled by default.
+- **Scholarly sources:** Official-API adapters for **arXiv, OpenAlex, Semantic Scholar, PubMed, and Europe PMC** with title-overlap relevance guards and failure-free caching.
+- **Schema versions (additive):** Stage 2 `1.2` → Stage 3A `3A.1` → Verification `2.0`.
+- See [ARCHITECTURE.md](ARCHITECTURE.md) and [METHODOLOGY.md](METHODOLOGY.md) for diagrams and details.
 
-### Stage 2 modules
+## Feature Status Summary
 
-- `modules/pdf_processing/processor.py`: validates PDF extension, signature,
-  encryption, and integrity; extracts document metadata, raw page text, ordered
-  text blocks and coordinates, cleaned page text, and paragraphs.
-- `modules/pdf_processing/pipeline.py`: assembles extraction, bibliography,
-  sentence, and citation results into the versioned JSON data structure.
-- `modules/pdf_processing/storage.py`: saves validated source PDFs and JSON
-  results under unique safe local filenames without overwriting existing files.
-- `modules/citation_extraction/extractor.py`: separates bibliography entries,
-  extracts conservative metadata, splits body text into sentences, detects
-  citations, and maps citation IDs to bibliography entries.
-- `app.py`: accepts one manuscript and displays actual extraction results,
-  summary metrics, warnings, and the downloadable JSON.
+| Component | Status | Notes |
+|---|---|---|
+| Stage 2 PDF & citation mapping (`1.2`) | **Implemented & tested** | Fixed DOI continuation bleed & Appendix boundary (`10/30 → 31/31` mapped on arXiv PDF) |
+| Stage 3A LLM claim ID & decomposition (`3A.1`) | **Implemented & tested** | Opt-in, checkpointed, resumable |
+| Free-tier multi-provider LLM fallback (`modules/llm_provider/`) | **Implemented (unit-tested w/ mocks)** | OpenRouter (`:free` enforced), Groq, Google AI Studio, OpenAI-compat; **no paid fallback** |
+| Stage 3B decomposer, attribution & classifier | **Implemented & tested** | `CITED_FACTUAL`, `UNCITED_FACTUAL`, `NON_FACTUAL` excluded, `CLASSIFICATION_UNCERTAIN` preserved |
+| Retrieval & 5 scholarly API adapters | **Implemented (unit-tested w/ mocks)** | Live APIs require internet & respect rate limits |
+| Attribute alignment & 11-category mismatch taxonomy | **Implemented & tested** | Positive + negative tests for all 11 Slide 6 categories + `OTHER` |
+| Dual verification & citation-level aggregation | **Implemented & tested** | Retains both passes; separates `SOURCE_UNAVAILABLE` from `CONTRADICTED` |
+| Downloadable reports (JSON, Markdown, HTML, PDF) | **Implemented & tested** | Full traceability preserved |
+| Synthetic pilot benchmarks (30 + 36 items) | **Evaluated** | Sanity check only — see [EVALUATION.md](EVALUATION.md) |
+| SciFact dev evaluation (300 claims, 5,183 abstracts) | **Evaluated (offline)** | Recall@10 `0.9253`; end-to-end Macro-F1 `0.4692` (no LLM/neural NLI) |
+| Live API integration checks | **Opt-in tests added** | Disabled by default (`CITEGUARD_LIVE_SCHOLARLY_TEST=1`, `CITEGUARD_LIVE_LLM_TEST=1`) |
 
-## Structured JSON schema
-
-Each result has `schema_version` (`1.2`) and these top-level sections:
-
-- `document`: original filename, byte size, page count, PDF metadata, and the
-  local stored filename/path.
-- `pages`: physical one-based PDF page number, original extracted text,
-  cleaned text, dimensions, and text blocks with original/cleaned text,
-  coordinates, typography cues, segment category, and repeated-header/footer
-  flags. The page-level text retains publisher metadata for traceability.
-- `segments`: block-level, page-traceable segments classified as
-  `scientific_content`, `uncertain`, publication metadata categories, or
-  `bibliography`.
-- `publication_metadata`: confidently excluded publisher content with its
-  category, original text, PDF page, coordinates, and classification reason.
-- `uncertain_segments`: metadata-like content that is not confidently
-  classified; it remains in `paragraphs` and citation detection for review.
-- `paragraphs`: manuscript paragraphs only, each with a stable paragraph ID,
-  original and cleaned text, physical page, block ID, coordinates, and segment
-  category. Publication metadata and bibliography content are excluded.
-- `sentences`: manuscript sentences with stable IDs, page and paragraph
-  traceability, coordinates, segment category, and a candidate-citation-bearing
-  flag. Publication metadata is not sent to citation detection.
-- `citation_bearing_sentences`: candidate sentences and their citation IDs.
-- `citations`: each marker, associated sentence and context, physical page,
-  citation format, expected and mapped reference IDs, mapping status, and a
-  reason when the mapping is incomplete or ambiguous.
-- `false_positive_citations`: high-confidence year expressions classified as
-  dataset, benchmark, challenge, or performance labels rather than citations,
-  kept separate from unresolved citation candidates.
-- `references`: reference ID, original text, authors/year/title/DOI when
-  extractable, source page range/pages, and `segment_category: bibliography`.
-  Missing metadata is JSON `null`.
-- `citation_to_reference_mappings` and `unresolved_citations`; ambiguous
-  candidates remain visible for manual review.
-- `warnings`: scanned/no-text pages, absent bibliography, ambiguous mappings,
-  and other processing notes.
-- Optional `claim_processing`: Stage 3A sentence identification, atomic claims,
-  claim type, preserved original citation markers/reference IDs, and warnings.
-
-Version 1.2 is additive: it adds `segments`, `publication_metadata`, and
-`uncertain_segments`, and adds segment categories to existing page blocks,
-paragraphs, sentences, citations, and references. Classification reasons are
-available on segment, block, paragraph, and metadata records. Existing citation
-and reference fields remain available. Original page text is unchanged;
-normalized page text still includes visible publisher metadata, while citation
-detection runs only on manuscript paragraphs.
-
-The classifier uses explicit publisher labels, adjacent same-column blocks,
-coordinates, font size/weight cues, page context, and section headings. It
-recognizes recommended citations, copyright/licensing, affiliations,
-correspondence, publication dates, editors/reviewers, journal details,
-acknowledgements, funding, conflict-of-interest, ethics/approval,
-informed-consent, and data-availability declarations. It does not classify an
-entire first page or column as metadata.
-
-## Supported citations
-
-- Numbered square brackets: `[1]`, `[1, 2]`, `[1–4]`, including ASCII hyphen
-  ranges such as `[1-4]`.
-- Numbered parentheses: `(1)`, `(1, 2)`, `(1–4)`, when the matching numbered
-  bibliography entries exist and nearby context does not resemble a figure,
-  table, equation, section, year, or mathematical expression.
-- Author-year citations such as `(Smith et al., 2022)`, narrative citations,
-  and organizational authors when author and year can be matched to an
-  extracted reference.
-
-Numbered ranges are expanded to individual IDs while the original marker is
-preserved. Missing or partial numeric mappings remain unresolved. Unmatched
-name-year forms use bibliography matches, citation-style consistency, and
-sentence context; uncertain forms remain ambiguous, while high-confidence
-dataset/benchmark/year labels are recorded separately rather than mapped.
-
-## Windows setup and commands
-
-Run commands from the project root (the folder containing `app.py`). Use the
-existing project environment; do not create another environment:
+## Installation & Setup (Windows PowerShell)
 
 ```powershell
+cd c:\Users\Dell\CiteGuard_Workspace\CiteGuard_Main
+
+# Reuse the existing virtual environment
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
+
+# Copy environment template (optional; CiteGuard runs offline without keys)
+Copy-Item .env.example .env
 ```
 
-Run the unit tests and integration tests against the three development PDFs:
+## Configuring Optional Free-Tier AI Providers
+
+Edit `.env` (never commit `.env` or real API keys):
+
+```dotenv
+CITEGUARD_LLM_PROVIDER=none          # openrouter | groq | google | openai-compatible | none
+CITEGUARD_LLM_MODEL=openai/gpt-oss-20b
+CITEGUARD_FALLBACK_PROVIDERS=openrouter,google
+GROQ_API_KEY=
+OPENROUTER_API_KEY=
+OPENROUTER_MODEL=meta-llama/llama-3.3-70b-instruct:free
+GOOGLE_API_KEY=
+```
+
+OpenRouter fallback models must end with `:free`. Paid OpenAI models are **never** used as an automatic fallback. Click **Check configured providers** inside the Streamlit app to verify connectivity safely without exposing credentials.
+
+## Running CiteGuard, Tests & Demonstrations
 
 ```powershell
+# Launch the Streamlit web interface
+.\.venv\Scripts\python.exe -m streamlit run app.py
+
+# Run the complete offline pytest suite (126 passed, 0 failed, 13 skipped)
 .\.venv\Scripts\python.exe -m pytest -q
+
+# Run reproducible end-to-end demo (writes JSON/MD/HTML/PDF to data/evaluation/demo_output/)
+.\.venv\Scripts\python.exe scripts/run_demo.py
+
+# Run synthetic pilot benchmarks
+.\.venv\Scripts\python.exe modules/evaluation/run_evaluation.py
+
+# Run official SciFact dev evaluation (requires extracted data under data/benchmarks/scifact/)
+.\.venv\Scripts\python.exe modules/evaluation/run_scifact.py
+
+# Optional live free-tier checks (requires .env keys)
+# $env:CITEGUARD_LIVE_SCHOLARLY_TEST="1"; .\.venv\Scripts\python.exe -m pytest tests/test_live_integrations.py
+# $env:CITEGUARD_LIVE_LLM_TEST="1";       .\.venv\Scripts\python.exe -m pytest tests/test_live_integrations.py
 ```
 
-To process one of the sample manuscripts manually, start the app, upload
-`data/uploads/paper 1.pdf`, `paper 2.pdf`, or `paper 3.pdf`, and click
-**Process Manuscript**. Review the page text, citation-bearing sentences,
-references, mapping statuses, and warnings in the five result tabs. Excluded
-publication metadata appears separately in Processing Warnings; the existing
-citation mapping and false-positive diagnostics are unchanged. Download the
-JSON and confirm a uniquely named result also appears in `data/processed/`. The
-original sample PDFs are not changed.
+## Key Known Limitations
 
-## Stage 3A recommended LLM setup
+- CiteGuard is an **evidence-auditing framework**, not an absolute scientific truth engine.
+- Offline default mode uses `bm25_tfidf` and `lexical_heuristic_nli` (4 GB RAM friendly); without neural NLI or an LLM judge, accuracy plateaus around **48.3%** on real biomedical SciFact dev claims despite **92.5% Recall@10** retrieval.
+- Synthetic pilot scores (`1.000` on 36 controlled pairs) must **not** be reported as real-world accuracy.
+- Live LLM and scholarly API calls are verified via mocked tests and opt-in checks (no `.env` keys configured locally).
+- Paywalled or unreachable referenced papers report `SOURCE_UNAVAILABLE` (never `CONTRADICTED`). Place local reference PDFs in `data/reference_pdfs/` (e.g., `ref_12.pdf`) when available.
+- Scanned image-only PDFs are warned about without OCR.
+- `HallucinationNerd_Reference` has no `LICENSE` file; no code was copied from it.
 
-Stage 3A is opt-in. Stage 2 remains fully local and does not call any model.
-The recommended initial setup is a JSON-capable OpenAI model such as
-`gpt-4o-mini`, configured in a local `.env` file:
+## Documentation & Handoff
 
-```dotenv
-CITEGUARD_LLM_PROVIDER=openai
-CITEGUARD_LLM_MODEL=gpt-4o-mini
-CITEGUARD_LLM_API_KEY=replace-with-your-key
-CITEGUARD_LLM_BATCH_SIZE=10
-CITEGUARD_LLM_TIMEOUT_SECONDS=60
-```
-
-For a compatible hosted or local OpenAI-style endpoint:
-
-```dotenv
-CITEGUARD_LLM_PROVIDER=openai-compatible
-CITEGUARD_LLM_MODEL=your-compatible-model-name
-CITEGUARD_LLM_API_KEY=your-key-if-required
-CITEGUARD_LLM_BASE_URL=https://provider.example/v1
-```
-
-Keep the API key in `.env`, not in source control. `OPENAI_API_KEY` is also
-accepted as a fallback. Set `CITEGUARD_LLM_PROVIDER=none` to explicitly disable
-external calls. Real provider use may incur cost and must be enabled from the
-app's **Stage 3A LLM setup** expander after you understand the provider's pricing
-and data policies.
-
-The project can be configured for GroqCloud free-tier access with:
-
-```dotenv
-CITEGUARD_LLM_PROVIDER=openai-compatible
-CITEGUARD_LLM_MODEL=openai/gpt-oss-20b
-CITEGUARD_LLM_API_KEY=your-groq-api-key
-CITEGUARD_LLM_BASE_URL=https://api.groq.com/openai/v1
-CITEGUARD_LLM_BATCH_SIZE=5
-CITEGUARD_LLM_TIMEOUT_SECONDS=120
-```
-
-When enabled, the app sends only the Stage 2 sentence text and IDs to the
-configured provider, in configurable batches. It validates JSON shape and
-preserves citation metadata locally. If the key or provider is unavailable,
-the app records a processing warning and does not generate fabricated claims.
-
-Groq uses the official `groq` Python SDK because the original `urllib`
-chat-completions request could encounter provider/network security responses.
-The SDK normalizes `https://api.groq.com/openai/v1` to the SDK base
-`https://api.groq.com`, since the SDK adds `/openai/v1/chat/completions`
-itself. HTTP 403 responses are not retried.
-
-Stage 3A successful identification and decomposition batches are checkpointed
-under `data/checkpoints/`. Checkpoints are keyed by PDF content hash, provider,
-model, base URL, batch size, and pilot mode. Use the Streamlit
-**View previous or resumable results** section to load an existing JSON result,
-or re-upload the matching PDF and enable **Resume incomplete checkpoint** to
-continue without repeating successful batches.
-
-## Dependencies and privacy
-
-- Streamlit provides the interface.
-- PyMuPDF extracts text, page metadata, and block coordinates.
-- pytest runs the automated test suite.
-- python-dotenv loads local project settings.
-- Stage 3A uses the standard-library HTTP client for an OpenAI-compatible
-  chat-completions API by default. Groq requests use the official `groq` SDK,
-  which provides standard API authentication and bounded SDK retries.
-
-Uploaded PDFs and generated JSON stay in the local `data/` folders. No external
-scholarly APIs, OCR, API keys, or AI models are used in Stage 2. Local upload
-and output directories are ignored by Git.
-
-## Known limitations
-
-- Scanned/image-only pages do not yield text; the app warns and does not run OCR.
-- PDF reading order is heuristic for two-column layouts; complex layouts,
-  tables, equations, footnotes, ligatures, and publisher-specific encodings can
-  still produce imperfect text.
-- Repeated header/footer removal is a normalized-text and page-margin
-  heuristic; original extracted page text remains available for checking.
-- Publication metadata segmentation is conservative and rule based. Unusual
-  publisher layouts, scanned pages, merged text blocks, or metadata without
-  recognizable labels may remain in scientific text or be flagged as uncertain;
-  review the original page text and coordinates.
-- Bibliography headings and entries use common heading and numbering/author-year
-  patterns. Unusual ordering, unnumbered formats, references embedded in a
-  single unstructured block, or malformed references may not split cleanly.
-- Authors, titles, and DOI values are extracted conservatively and may be
-  `null`; citation matching is rule based and can leave valid citations
-  unresolved or name-year expressions ambiguous. Context heuristics can still
-  confuse an uncited organization with a dataset or benchmark label.
-- Sentence boundaries and citation styles outside those listed above may be
-  imperfect or unsupported.
-- Citation-bearing sentences are not yet claims, and a successful mapping does
-  not establish that the cited work supports the sentence.
-- Stage 3A claim identification and decomposition depend on an external model
-  when enabled; provider/model quality, cost, availability, and privacy policies
-  vary. Without a configured key, no claims are fabricated and a warning is
-  returned.
-- Stage 3A does not classify atomic claims as supported or unsupported, retrieve
-  evidence, or detect mismatches.
+- [PROJECT_AUDIT.md](PROJECT_AUDIT.md) · [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) · [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md) · [METHODOLOGY.md](METHODOLOGY.md) · [EVALUATION.md](EVALUATION.md) · [LIMITATIONS.md](LIMITATIONS.md)

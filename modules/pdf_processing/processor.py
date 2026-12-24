@@ -304,7 +304,18 @@ def _classify_page_blocks(page: dict[str, Any]) -> list[dict[str, Any]]:
     for block in blocks:
         match = _metadata_match(block["cleaned_text"])
         if match:
+            # A DOI line inside the bibliography (not page 1 publisher header)
+            # must NOT be reclassified as journal publication metadata.
             if (
+                match[0] == "journal_publication_details"
+                and page["page_number"] > 1
+                and re.match(r"^\s*doi\s*:\s*10\.", block["cleaned_text"], re.IGNORECASE)
+            ):
+                block["segment_category"] = "scientific_content"
+                block["classification_reason"] = (
+                    "DOI line on interior/bibliography page retained for reference parsing."
+                )
+            elif (
                 block["bbox"][2] - block["bbox"][0] >= page_width * 0.62
                 and MIXED_CONTENT_HEADING.search(block["cleaned_text"])
             ):
@@ -363,6 +374,8 @@ def _classify_page_blocks(page: dict[str, Any]) -> list[dict[str, Any]]:
                 continue
             vertical_gap = candidate["bbox"][1] - previous["bbox"][3]
             if vertical_gap > max(18.0, page_height * 0.025):
+                break
+            if re.match(r"^\s*\[\d+\]\s+", candidate["cleaned_text"]):
                 break
             is_citation_details = (
                 anchor["segment_category"] == "recommended_citation"

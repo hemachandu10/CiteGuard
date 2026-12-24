@@ -19,6 +19,15 @@ data/uploads/*
 !data/uploads/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+data/checkpoints/*
+!data/checkpoints/.gitkeep
+data/cache/*
+!data/cache/.gitkeep
+data/reference_pdfs/*
+!data/reference_pdfs/.gitkeep
+data/benchmarks/scifact/
+data/evaluation/demo_output/
+*.pdf
 logs/
 *.log
 

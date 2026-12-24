@@ -178,6 +178,16 @@ def extract_references(
         elif heading_index is not None and END_SECTION_HEADING.match(text):
             end_index = index
             break
+        elif (
+            heading_index is not None
+            and index > heading_index + 1
+            and re.fullmatch(r"[A-Z]\s+[A-Z][A-Za-z0-9\-']+(?:\s+[A-Za-z0-9\-']+){1,8}", text)
+            and not re.search(r"\b(?:18|19|20)\d{2}\b", text)
+            and not text.endswith(".")
+        ):
+            # Stop bibliography before lettered Appendix headings like "A Retrieval Depth Ablation"
+            end_index = index
+            break
 
     if heading_index is None:
         return [], paragraphs, [
@@ -195,9 +205,14 @@ def extract_references(
     groups: list[dict[str, Any]] = []
     pending_number: tuple[str, str, int] | None = None
     for paragraph in reference_paragraphs:
-        raw_lines = paragraph["original_text"].splitlines() or [
-            paragraph["original_text"]
-        ]
+        raw_lines: list[str] = []
+        for source_line in (paragraph["original_text"].splitlines() or [paragraph["original_text"]]):
+            # Split inline bracketed reference entries merged onto a single line (e.g. "...2023. [19] Author...").
+            raw_lines.extend(
+                part
+                for part in re.split(r"(?<=[.!?])\s+(?=\[\d+\]\s+[A-Z])", source_line)
+                if part.strip()
+            )
         for raw_line in raw_lines:
             cleaned_line = _clean_reference_line(raw_line)
             if not cleaned_line:

@@ -1,0 +1,126 @@
+{
+  "dataset": {
+    "name": "SciFact (official release/latest)",
+    "source_url": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz",
+    "archive_sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+    "corpus_docs": 5183,
+    "claims_train": 809,
+    "claims_dev_evaluated": 300,
+    "claims_test_unlabeled": 300,
+    "dev_label_distribution": {
+      "SUPPORTED": 124,
+      "CONTRADICTED": 64,
+      "INSUFFICIENT_EVIDENCE": 112
+    }
+  },
+  "retrieval_backend": "bm25_tfidf",
+  "nli_backend": "lexical_heuristic_nli",
+  "note": "Evaluated completely offline using lightweight BM25+TF-IDF and deterministic lexical NLI + attribute alignment (NO neural NLI, NO LLM). NOINFO is mapped strictly to INSUFFICIENT_EVIDENCE, never CONTRADICTED.",
+  "retrieval_metrics": {
+    "evaluated_claims_with_gold_docs": 188,
+    "recall_at_1": 0.6871,
+    "recall_at_5": 0.8586,
+    "recall_at_10": 0.9253
+  },
+  "systems": {
+    "oracle_lexical_nli": {
+      "count": 300,
+      "accuracy": 0.3933,
+      "macro_precision": 0.4713,
+      "macro_recall": 0.3703,
+      "macro_f1": 0.2989,
+      "per_class": {
+        "SUPPORTED": {
+          "tp": 11,
+          "fp": 4,
+          "fn": 113,
+          "precision": 0.7333,
+          "recall": 0.0887,
+          "f1": 0.1583
+        },
+        "CONTRADICTED": {
+          "tp": 10,
+          "fp": 24,
+          "fn": 54,
+          "precision": 0.2941,
+          "recall": 0.1562,
+          "f1": 0.2041
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "tp": 97,
+          "fp": 154,
+          "fn": 15,
+          "precision": 0.3865,
+          "recall": 0.8661,
+          "f1": 0.5344
+        }
+      }
+    },
+    "oracle_citeguard_attribute_alignment": {
+      "count": 300,
+      "accuracy": 0.3967,
+      "macro_precision": 0.3918,
+      "macro_recall": 0.372,
+      "macro_f1": 0.3625,
+      "per_class": {
+        "SUPPORTED": {
+          "tp": 39,
+          "fp": 32,
+          "fn": 85,
+          "precision": 0.5493,
+          "recall": 0.3145,
+          "f1": 0.4
+        },
+        "CONTRADICTED": {
+          "tp": 13,
+          "fp": 40,
+          "fn": 51,
+          "precision": 0.2453,
+          "recall": 0.2031,
+          "f1": 0.2222
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "tp": 67,
+          "fp": 109,
+          "fn": 45,
+          "precision": 0.3807,
+          "recall": 0.5982,
+          "f1": 0.4653
+        }
+      }
+    },
+    "retrieved_top1_citeguard": {
+      "count": 300,
+      "accuracy": 0.4833,
+      "macro_precision": 0.475,
+      "macro_recall": 0.4768,
+      "macro_f1": 0.4692,
+      "per_class": {
+        "SUPPORTED": {
+          "tp": 52,
+          "fp": 43,
+          "fn": 72,
+          "precision": 0.5474,
+          "recall": 0.4194,
+          "f1": 0.4749
+        },
+        "CONTRADICTED": {
+          "tp": 27,
+          "fp": 65,
+          "fn": 37,
+          "precision": 0.2935,
+          "recall": 0.4219,
+          "f1": 0.3462
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "tp": 66,
+          "fp": 47,
+          "fn": 46,
+          "precision": 0.5841,
+          "recall": 0.5893,
+          "f1": 0.5867
+        }
+      }
+    }
+  }
+}
