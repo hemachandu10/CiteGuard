@@ -1,0 +1,662 @@
+{
+  "cache_key": "c3dc811014de4c9183c91ffd92ac00cae6c738d3a0e91ed166f396ef0351fd30",
+  "source_sha256": "4d8c41486051c4a27501495644ffaab8b01e40bf28f8ee7fc9bdbb4a540a211f",
+  "provider": "openai-compatible",
+  "model": "openai/gpt-oss-20b",
+  "batch_size": 5,
+  "pilot_sentence_limit": 20,
+  "identification_batches": {
+    "d27b289aa069aa50b55b98e9cb107d33286adbd90c7c5c9c13f01730527f1b35": [
+      {
+        "sentence_id": "S000001",
+        "status": "factual_candidate",
+        "claim_type": "externally_verifiable",
+        "reason": "Name of a journal"
+      },
+      {
+        "sentence_id": "S000002",
+        "status": "factual_candidate",
+        "claim_type": "externally_verifiable",
+        "reason": "ISSN number of the journal"
+      },
+      {
+        "sentence_id": "S000003",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Title of the study"
+      },
+      {
+        "sentence_id": "S000004",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Title of the study"
+      },
+      {
+        "sentence_id": "S000005",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Author names"
+      }
+    ],
+    "68db44778778be64f41907381abc9258db26b6f1d8d2f073ccfe99bd0c69905e": [
+      {
+        "sentence_id": "S000006",
+        "status": "excluded",
+        "claim_type": "none",
+        "reason": "Sentence contains only a single letter, not a factual assertion."
+      },
+      {
+        "sentence_id": "S000007",
+        "status": "excluded",
+        "claim_type": "none",
+        "reason": "Sentence lists author names with superscripts, not a factual claim."
+      },
+      {
+        "sentence_id": "S000008",
+        "status": "excluded",
+        "claim_type": "none",
+        "reason": "Sentence lists titles and affiliations, not a factual claim."
+      },
+      {
+        "sentence_id": "S000009",
+        "status": "excluded",
+        "claim_type": "none",
+        "reason": "Sentence lists an affiliation, not a factual claim."
+      },
+      {
+        "sentence_id": "S000010",
+        "status": "excluded",
+        "claim_type": "none",
+        "reason": "Sentence is a heading, not a factual claim."
+      }
+    ],
+    "be2ab46beb17d2652e3c0b2460b6c1e5a1ac28c1aec1f4279f97f0c688b9aea7": [
+      {
+        "sentence_id": "S000011",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "states the study’s focus on citation errors in LIS research"
+      },
+      {
+        "sentence_id": "S000012",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "specifies the study’s focus on APA citation style adherence"
+      },
+      {
+        "sentence_id": "S000013",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "provides sample size of 12 Ph.D. theses"
+      },
+      {
+        "sentence_id": "S000014",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "details sample source and number of citations (180) analyzed"
+      },
+      {
+        "sentence_id": "S000015",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "indicates the investigation’s outcome focus"
+      }
+    ],
+    "65e6eedf7a9de4fe4e2a88a642cb6b890a7a56cae4996fdde4d29856e462a4ea": [
+      {
+        "sentence_id": "S000016",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Describes observed formatting errors in the manuscript."
+      },
+      {
+        "sentence_id": "S000017",
+        "status": "excluded",
+        "claim_type": "",
+        "reason": "Fragmentary, not a factual assertion."
+      },
+      {
+        "sentence_id": "S000018",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "States findings about citation formatting."
+      },
+      {
+        "sentence_id": "S000019",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Reports persistent errors in citations."
+      },
+      {
+        "sentence_id": "S000020",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Claims that errors undermine something."
+      }
+    ]
+  },
+  "decomposition_batches": {
+    "d27b289aa069aa50b55b98e9cb107d33286adbd90c7c5c9c13f01730527f1b35": [
+      {
+        "sentence_id": "S000001",
+        "atomic_claims": [
+          "International Journal of Research in Library Science (IJRLS)"
+        ]
+      },
+      {
+        "sentence_id": "S000002",
+        "atomic_claims": [
+          "ISSN: 2455-104X"
+        ]
+      },
+      {
+        "sentence_id": "S000003",
+        "atomic_claims": [
+          "An Evaluation of APA Citation and Referencing Accuracy in Library and"
+        ]
+      },
+      {
+        "sentence_id": "S000004",
+        "atomic_claims": [
+          "Information Science Doctoral Theses"
+        ]
+      },
+      {
+        "sentence_id": "S000005",
+        "atomic_claims": [
+          "Sreehari P.1; Dr. K."
+        ]
+      }
+    ],
+    "be2ab46beb17d2652e3c0b2460b6c1e5a1ac28c1aec1f4279f97f0c688b9aea7": [
+      {
+        "sentence_id": "S000011",
+        "atomic_claims": [
+          "This study examines citation and referencing errors in Library and Information Science (LIS) research, specifically"
+        ]
+      },
+      {
+        "sentence_id": "S000012",
+        "atomic_claims": [
+          "on adherence to the American Psychological Association (APA) citation style."
+        ]
+      },
+      {
+        "sentence_id": "S000013",
+        "atomic_claims": [
+          "A sample of 12 Ph.D. theses"
+        ]
+      },
+      {
+        "sentence_id": "S000014",
+        "atomic_claims": [
+          "The sample was submitted to the Shodhganga repository",
+          "The sample encompassed 180 citations",
+          "The sample was analyzed"
+        ]
+      },
+      {
+        "sentence_id": "S000015",
+        "atomic_claims": [
+          "The investigation identifies"
+        ]
+      }
+    ],
+    "a321271f3a16ace0c9554291104e18b59f6d785d4f796c4aa74a8555116f6858": [
+      {
+        "sentence_id": "S000016",
+        "atomic_claims": [
+          "There are frequent formatting errors.",
+          "There are frequent content-related errors.",
+          "The errors are particularly in volume numbers.",
+          "The errors are particularly in punctuation.",
+          "The errors are particularly in author name."
+        ]
+      },
+      {
+        "sentence_id": "S000018",
+        "atomic_claims": [
+          "Findings highlight that most citations were correctly formatted.",
+          "Findings highlight that there were significant lapses."
+        ]
+      },
+      {
+        "sentence_id": "S000019",
+        "atomic_claims": [
+          "Incorrect rendering persists.",
+          "Missing authors persist.",
+          "Inconsistencies in journal details persist."
+        ]
+      },
+      {
+        "sentence_id": "S000020",
+        "atomic_claims": [
+          "These errors undermine."
+        ]
+      }
+    ]
+  },
+  "identification_results": {
+    "S000001": {
+      "sentence_id": "S000001",
+      "status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "reason": "Name of a journal"
+    },
+    "S000002": {
+      "sentence_id": "S000002",
+      "status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "reason": "ISSN number of the journal"
+    },
+    "S000003": {
+      "sentence_id": "S000003",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Title of the study"
+    },
+    "S000004": {
+      "sentence_id": "S000004",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Title of the study"
+    },
+    "S000005": {
+      "sentence_id": "S000005",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Author names"
+    },
+    "S000006": {
+      "sentence_id": "S000006",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Sentence contains only a single letter, not a factual assertion."
+    },
+    "S000007": {
+      "sentence_id": "S000007",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Sentence lists author names with superscripts, not a factual claim."
+    },
+    "S000008": {
+      "sentence_id": "S000008",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Sentence lists titles and affiliations, not a factual claim."
+    },
+    "S000009": {
+      "sentence_id": "S000009",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Sentence lists an affiliation, not a factual claim."
+    },
+    "S000010": {
+      "sentence_id": "S000010",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Sentence is a heading, not a factual claim."
+    },
+    "S000011": {
+      "sentence_id": "S000011",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "states the study’s focus on citation errors in LIS research"
+    },
+    "S000012": {
+      "sentence_id": "S000012",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "specifies the study’s focus on APA citation style adherence"
+    },
+    "S000013": {
+      "sentence_id": "S000013",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "provides sample size of 12 Ph.D. theses"
+    },
+    "S000014": {
+      "sentence_id": "S000014",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "details sample source and number of citations (180) analyzed"
+    },
+    "S000015": {
+      "sentence_id": "S000015",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "indicates the investigation’s outcome focus"
+    },
+    "S000016": {
+      "sentence_id": "S000016",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Describes observed formatting errors in the manuscript."
+    },
+    "S000017": {
+      "sentence_id": "S000017",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Fragmentary, not a factual assertion."
+    },
+    "S000018": {
+      "sentence_id": "S000018",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "States findings about citation formatting."
+    },
+    "S000019": {
+      "sentence_id": "S000019",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Reports persistent errors in citations."
+    },
+    "S000020": {
+      "sentence_id": "S000020",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Claims that errors undermine something."
+    }
+  },
+  "atomic_claims": [
+    {
+      "atomic_claim_id": "AC000001",
+      "original_sentence_id": "S000001",
+      "original_sentence": "International Journal of Research in Library Science (IJRLS)",
+      "atomic_claim_text": "International Journal of Research in Library Science (IJRLS)",
+      "page_number": 1,
+      "paragraph_id": "P000001",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000002",
+      "original_sentence_id": "S000002",
+      "original_sentence": "ISSN: 2455-104X",
+      "atomic_claim_text": "ISSN: 2455-104X",
+      "page_number": 1,
+      "paragraph_id": "P000002",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000003",
+      "original_sentence_id": "S000003",
+      "original_sentence": "An Evaluation of APA Citation and Referencing Accuracy in Library and",
+      "atomic_claim_text": "An Evaluation of APA Citation and Referencing Accuracy in Library and",
+      "page_number": 1,
+      "paragraph_id": "P000003",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000004",
+      "original_sentence_id": "S000004",
+      "original_sentence": "Information Science Doctoral Theses",
+      "atomic_claim_text": "Information Science Doctoral Theses",
+      "page_number": 1,
+      "paragraph_id": "P000004",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000005",
+      "original_sentence_id": "S000005",
+      "original_sentence": "Sreehari P.1; Dr. K.",
+      "atomic_claim_text": "Sreehari P.1; Dr. K.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000006",
+      "original_sentence_id": "S000011",
+      "original_sentence": "This study examines citation and referencing errors in Library and Information Science (LIS) research, specifically",
+      "atomic_claim_text": "This study examines citation and referencing errors in Library and Information Science (LIS) research, specifically",
+      "page_number": 1,
+      "paragraph_id": "P000009",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000007",
+      "original_sentence_id": "S000012",
+      "original_sentence": "on adherence to the American Psychological Association (APA) citation style.",
+      "atomic_claim_text": "on adherence to the American Psychological Association (APA) citation style.",
+      "page_number": 1,
+      "paragraph_id": "P000010",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000008",
+      "original_sentence_id": "S000013",
+      "original_sentence": "A sample of 12 Ph.D. theses",
+      "atomic_claim_text": "A sample of 12 Ph.D. theses",
+      "page_number": 1,
+      "paragraph_id": "P000010",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000009",
+      "original_sentence_id": "S000014",
+      "original_sentence": "submitted to the Shodhganga repository, encompassing 180 citations, was analyzed.",
+      "atomic_claim_text": "The sample was submitted to the Shodhganga repository",
+      "page_number": 1,
+      "paragraph_id": "P000011",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000010",
+      "original_sentence_id": "S000014",
+      "original_sentence": "submitted to the Shodhganga repository, encompassing 180 citations, was analyzed.",
+      "atomic_claim_text": "The sample encompassed 180 citations",
+      "page_number": 1,
+      "paragraph_id": "P000011",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000011",
+      "original_sentence_id": "S000014",
+      "original_sentence": "submitted to the Shodhganga repository, encompassing 180 citations, was analyzed.",
+      "atomic_claim_text": "The sample was analyzed",
+      "page_number": 1,
+      "paragraph_id": "P000011",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000012",
+      "original_sentence_id": "S000015",
+      "original_sentence": "The investigation identifies",
+      "atomic_claim_text": "The investigation identifies",
+      "page_number": 1,
+      "paragraph_id": "P000011",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000013",
+      "original_sentence_id": "S000016",
+      "original_sentence": "frequent formatting and content-related errors, particularly in volume numbers, punctuation, and author name",
+      "atomic_claim_text": "There are frequent formatting errors.",
+      "page_number": 1,
+      "paragraph_id": "P000012",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000014",
+      "original_sentence_id": "S000016",
+      "original_sentence": "frequent formatting and content-related errors, particularly in volume numbers, punctuation, and author name",
+      "atomic_claim_text": "There are frequent content-related errors.",
+      "page_number": 1,
+      "paragraph_id": "P000012",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000015",
+      "original_sentence_id": "S000016",
+      "original_sentence": "frequent formatting and content-related errors, particularly in volume numbers, punctuation, and author name",
+      "atomic_claim_text": "The errors are particularly in volume numbers.",
+      "page_number": 1,
+      "paragraph_id": "P000012",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000016",
+      "original_sentence_id": "S000016",
+      "original_sentence": "frequent formatting and content-related errors, particularly in volume numbers, punctuation, and author name",
+      "atomic_claim_text": "The errors are particularly in punctuation.",
+      "page_number": 1,
+      "paragraph_id": "P000012",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000017",
+      "original_sentence_id": "S000016",
+      "original_sentence": "frequent formatting and content-related errors, particularly in volume numbers, punctuation, and author name",
+      "atomic_claim_text": "The errors are particularly in author name.",
+      "page_number": 1,
+      "paragraph_id": "P000012",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000018",
+      "original_sentence_id": "S000018",
+      "original_sentence": "Findings highlight that while most citations were correctly formatted, significant lapses such as",
+      "atomic_claim_text": "Findings highlight that most citations were correctly formatted.",
+      "page_number": 1,
+      "paragraph_id": "P000013",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000019",
+      "original_sentence_id": "S000018",
+      "original_sentence": "Findings highlight that while most citations were correctly formatted, significant lapses such as",
+      "atomic_claim_text": "Findings highlight that there were significant lapses.",
+      "page_number": 1,
+      "paragraph_id": "P000013",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000020",
+      "original_sentence_id": "S000019",
+      "original_sentence": "incorrect rendering, missing authors, and inconsistencies in journal details persist.",
+      "atomic_claim_text": "Incorrect rendering persists.",
+      "page_number": 1,
+      "paragraph_id": "P000014",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000021",
+      "original_sentence_id": "S000019",
+      "original_sentence": "incorrect rendering, missing authors, and inconsistencies in journal details persist.",
+      "atomic_claim_text": "Missing authors persist.",
+      "page_number": 1,
+      "paragraph_id": "P000014",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000022",
+      "original_sentence_id": "S000019",
+      "original_sentence": "incorrect rendering, missing authors, and inconsistencies in journal details persist.",
+      "atomic_claim_text": "Inconsistencies in journal details persist.",
+      "page_number": 1,
+      "paragraph_id": "P000014",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000023",
+      "original_sentence_id": "S000020",
+      "original_sentence": "These errors undermine",
+      "atomic_claim_text": "These errors undermine.",
+      "page_number": 1,
+      "paragraph_id": "P000014",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    }
+  ]
+}

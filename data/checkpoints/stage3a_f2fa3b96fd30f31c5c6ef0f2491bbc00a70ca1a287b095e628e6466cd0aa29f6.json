@@ -1,0 +1,825 @@
+{
+  "cache_key": "f2fa3b96fd30f31c5c6ef0f2491bbc00a70ca1a287b095e628e6466cd0aa29f6",
+  "source_sha256": "d87d482d5ae7960e2e43d7dd6d21377e60e73e8fce1bf2a01aff7aca8a08c537",
+  "provider": "openai-compatible",
+  "model": "openai/gpt-oss-20b",
+  "batch_size": 5,
+  "pilot_sentence_limit": 20,
+  "identification_batches": {
+    "69e11511ed6619998bbd554ba5efe50cab060d7be19f35ed756e14139168ed93": [
+      {
+        "sentence_id": "S000002",
+        "status": "excluded",
+        "reason": "metadata"
+      },
+      {
+        "sentence_id": "S000003",
+        "status": "excluded",
+        "reason": "metadata"
+      },
+      {
+        "sentence_id": "S000005",
+        "status": "factual_candidate",
+        "claim_type": "externally_verifiable",
+        "reason": "states that dominant sequence transduction models are based on complex recurrent or convolutional neural networks with encoder and decoder, a claim that can be verified by examining existing literature"
+      },
+      {
+        "sentence_id": "S000006",
+        "status": "factual_candidate",
+        "claim_type": "externally_verifiable",
+        "reason": "claims that best performing models connect encoder and decoder through an attention mechanism, a verifiable statement about model performance"
+      },
+      {
+        "sentence_id": "S000007",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "describes the authors’ proposal of a new Transformer architecture based solely on attention mechanisms, dispensing with recurrence and convolutions, which is specific to the study"
+      }
+    ],
+    "0b9fd2c060273619ec4d06e9ad9bbe492256fe568b1190e3cd2aec5344e8f02f": [
+      {
+        "sentence_id": "S000008",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "states experimental results comparing models on two MT tasks."
+      },
+      {
+        "sentence_id": "S000009",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "reports BLEU score and comparison to prior best results."
+      },
+      {
+        "sentence_id": "S000010",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "reports BLEU score, training time, GPU usage, and cost comparison."
+      },
+      {
+        "sentence_id": "S000012",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "states that RNNs, LSTMs, GRUs are state-of-the-art for sequence modeling."
+      },
+      {
+        "sentence_id": "S000013",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "states that many efforts have pushed boundaries of recurrent language models and encoder-decoder architectures."
+      }
+    ],
+    "b973b649cfcc91747702e7326107cb5814640dc1417a17f590cf5f778e019b09": [
+      {
+        "sentence_id": "S000014",
+        "status": "excluded"
+      },
+      {
+        "sentence_id": "S000015",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Listing order is random."
+      },
+      {
+        "sentence_id": "S000016",
+        "status": "factual_candidate",
+        "claim_type": "externally_verifiable",
+        "reason": "Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea."
+      },
+      {
+        "sentence_id": "S000017",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Ashish, with Illia, designed and implemented the first Transformer models and has been crucially involved in every aspect of this work."
+      },
+      {
+        "sentence_id": "S000018",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation and became the other person involved in nearly every detail."
+      }
+    ],
+    "9659aab956f0a9407f893c812a09a89d159f6c13601599fc8b3e4d37c0d2d166": [
+      {
+        "sentence_id": "S000019",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Author performed design, implementation, tuning, and evaluation of numerous model variants in the original codebase and tensor2tensor."
+      },
+      {
+        "sentence_id": "S000020",
+        "status": "factual_candidate",
+        "claim_type": "study_specific",
+        "reason": "Author experimented with novel model variants, was responsible for the initial codebase, and performed efficient inference and visualizations."
+      }
+    ]
+  },
+  "decomposition_batches": {
+    "082efb967361e2d1e98d4de17a715cce2d8bc08e54a4c3a99af28af167125034": [
+      {
+        "sentence_id": "S000005",
+        "atomic_claims": [
+          "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks.",
+          "These models include an encoder and a decoder."
+        ]
+      },
+      {
+        "sentence_id": "S000006",
+        "atomic_claims": [
+          "The best performing models also connect the encoder and decoder through an attention mechanism."
+        ]
+      },
+      {
+        "sentence_id": "S000007",
+        "atomic_claims": [
+          "We propose a new simple network architecture, the Transformer.",
+          "The Transformer is based solely on attention mechanisms.",
+          "The Transformer dispenses with recurrence and convolutions entirely."
+        ]
+      },
+      {
+        "sentence_id": "S000008",
+        "atomic_claims": [
+          "Experiments on two machine translation tasks show these models to be superior in quality.",
+          "These models are more parallelizable.",
+          "These models require significantly less time to train."
+        ]
+      },
+      {
+        "sentence_id": "S000009",
+        "atomic_claims": [
+          "Our model achieves 28.4 BLEU on the WMT 2014 Englishto-German translation task.",
+          "This result improves over the existing best results, including ensembles, by over 2 BLEU."
+        ]
+      }
+    ],
+    "87579e1b94d4e5c11f0e9362efca999d874fc4c229f94fb43597e29a6a181a2e": [
+      {
+        "sentence_id": "S000010",
+        "atomic_claims": [
+          "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.0.",
+          "The model was trained for 3.5 days on eight GPUs.",
+          "The training costs of the model are a small fraction of the training costs of the best models from the literature."
+        ]
+      },
+      {
+        "sentence_id": "S000012",
+        "atomic_claims": [
+          "Recurrent neural networks have been firmly established as state-of-the-art approaches in sequence modeling and transduction problems such as language modeling and machine translation.",
+          "Long short-term memory networks have been firmly established as state-of-the-art approaches in sequence modeling and transduction problems such as language modeling and machine translation.",
+          "Gated recurrent neural networks have been firmly established as state-of-the-art approaches in sequence modeling and transduction problems such as language modeling and machine translation."
+        ]
+      },
+      {
+        "sentence_id": "S000013",
+        "atomic_claims": [
+          "Numerous efforts have continued to push the boundaries of recurrent language models.",
+          "Numerous efforts have continued to push the boundaries of encoder-decoder architectures."
+        ]
+      },
+      {
+        "sentence_id": "S000015",
+        "atomic_claims": [
+          "Listing order is random."
+        ]
+      },
+      {
+        "sentence_id": "S000016",
+        "atomic_claims": [
+          "Jakob proposed replacing RNNs with self-attention.",
+          "Jakob started the effort to evaluate this idea."
+        ]
+      }
+    ],
+    "3f1b266dc21a6b06eef5a8331c17994ab384175cc20d948d65ec29353e3ea1f8": [
+      {
+        "sentence_id": "S000017",
+        "atomic_claims": [
+          "Ashish, with Illia, designed and implemented the first Transformer models.",
+          "Ashish has been crucially involved in every aspect of this work."
+        ]
+      },
+      {
+        "sentence_id": "S000018",
+        "atomic_claims": [
+          "Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation.",
+          "Noam became the other person involved in nearly every detail."
+        ]
+      },
+      {
+        "sentence_id": "S000019",
+        "atomic_claims": [
+          "Niki designed countless model variants in our original codebase and tensor2tensor.",
+          "Niki implemented countless model variants in our original codebase and tensor2tensor.",
+          "Niki tuned countless model variants in our original codebase and tensor2tensor.",
+          "Niki evaluated countless model variants in our original codebase and tensor2tensor."
+        ]
+      },
+      {
+        "sentence_id": "S000020",
+        "atomic_claims": [
+          "Llion experimented with novel model variants.",
+          "Llion was responsible for our initial codebase.",
+          "Llion was responsible for efficient inference and visualizations."
+        ]
+      }
+    ]
+  },
+  "identification_results": {
+    "S000001": {
+      "sentence_id": "S000001",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Rule-based metadata filter: Document title metadata.",
+      "exclusion_source": "rule_based"
+    },
+    "S000004": {
+      "sentence_id": "S000004",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Rule-based metadata filter: Section heading.",
+      "exclusion_source": "rule_based"
+    },
+    "S000011": {
+      "sentence_id": "S000011",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "Rule-based metadata filter: Numbered section heading.",
+      "exclusion_source": "rule_based"
+    },
+    "S000002": {
+      "sentence_id": "S000002",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "metadata"
+    },
+    "S000003": {
+      "sentence_id": "S000003",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": "metadata"
+    },
+    "S000005": {
+      "sentence_id": "S000005",
+      "status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "reason": "states that dominant sequence transduction models are based on complex recurrent or convolutional neural networks with encoder and decoder, a claim that can be verified by examining existing literature"
+    },
+    "S000006": {
+      "sentence_id": "S000006",
+      "status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "reason": "claims that best performing models connect encoder and decoder through an attention mechanism, a verifiable statement about model performance"
+    },
+    "S000007": {
+      "sentence_id": "S000007",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "describes the authors’ proposal of a new Transformer architecture based solely on attention mechanisms, dispensing with recurrence and convolutions, which is specific to the study"
+    },
+    "S000008": {
+      "sentence_id": "S000008",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "states experimental results comparing models on two MT tasks."
+    },
+    "S000009": {
+      "sentence_id": "S000009",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "reports BLEU score and comparison to prior best results."
+    },
+    "S000010": {
+      "sentence_id": "S000010",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "reports BLEU score, training time, GPU usage, and cost comparison."
+    },
+    "S000012": {
+      "sentence_id": "S000012",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "states that RNNs, LSTMs, GRUs are state-of-the-art for sequence modeling."
+    },
+    "S000013": {
+      "sentence_id": "S000013",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "states that many efforts have pushed boundaries of recurrent language models and encoder-decoder architectures."
+    },
+    "S000014": {
+      "sentence_id": "S000014",
+      "status": "excluded",
+      "claim_type": null,
+      "reason": ""
+    },
+    "S000015": {
+      "sentence_id": "S000015",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Listing order is random."
+    },
+    "S000016": {
+      "sentence_id": "S000016",
+      "status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "reason": "Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea."
+    },
+    "S000017": {
+      "sentence_id": "S000017",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Ashish, with Illia, designed and implemented the first Transformer models and has been crucially involved in every aspect of this work."
+    },
+    "S000018": {
+      "sentence_id": "S000018",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation and became the other person involved in nearly every detail."
+    },
+    "S000019": {
+      "sentence_id": "S000019",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Author performed design, implementation, tuning, and evaluation of numerous model variants in the original codebase and tensor2tensor."
+    },
+    "S000020": {
+      "sentence_id": "S000020",
+      "status": "factual_candidate",
+      "claim_type": "study_specific",
+      "reason": "Author experimented with novel model variants, was responsible for the initial codebase, and performed efficient inference and visualizations."
+    }
+  },
+  "atomic_claims": [
+    {
+      "atomic_claim_id": "AC000001",
+      "original_sentence_id": "S000005",
+      "original_sentence": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder.",
+      "atomic_claim_text": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000002",
+      "original_sentence_id": "S000005",
+      "original_sentence": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder.",
+      "atomic_claim_text": "These models include an encoder and a decoder.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000003",
+      "original_sentence_id": "S000006",
+      "original_sentence": "The best performing models also connect the encoder and decoder through an attention mechanism.",
+      "atomic_claim_text": "The best performing models also connect the encoder and decoder through an attention mechanism.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000004",
+      "original_sentence_id": "S000007",
+      "original_sentence": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "atomic_claim_text": "We propose a new simple network architecture, the Transformer.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000005",
+      "original_sentence_id": "S000007",
+      "original_sentence": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "atomic_claim_text": "The Transformer is based solely on attention mechanisms.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000006",
+      "original_sentence_id": "S000007",
+      "original_sentence": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "atomic_claim_text": "The Transformer dispenses with recurrence and convolutions entirely.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000007",
+      "original_sentence_id": "S000008",
+      "original_sentence": "Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring signiﬁcantly less time to train.",
+      "atomic_claim_text": "Experiments on two machine translation tasks show these models to be superior in quality.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000008",
+      "original_sentence_id": "S000008",
+      "original_sentence": "Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring signiﬁcantly less time to train.",
+      "atomic_claim_text": "These models are more parallelizable.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000009",
+      "original_sentence_id": "S000008",
+      "original_sentence": "Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring signiﬁcantly less time to train.",
+      "atomic_claim_text": "These models require significantly less time to train.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000010",
+      "original_sentence_id": "S000009",
+      "original_sentence": "Our model achieves 28.4 BLEU on the WMT 2014 Englishto-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.",
+      "atomic_claim_text": "Our model achieves 28.4 BLEU on the WMT 2014 Englishto-German translation task.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000011",
+      "original_sentence_id": "S000009",
+      "original_sentence": "Our model achieves 28.4 BLEU on the WMT 2014 Englishto-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.",
+      "atomic_claim_text": "This result improves over the existing best results, including ensembles, by over 2 BLEU.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000012",
+      "original_sentence_id": "S000010",
+      "original_sentence": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.0 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.",
+      "atomic_claim_text": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.0.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000013",
+      "original_sentence_id": "S000010",
+      "original_sentence": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.0 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.",
+      "atomic_claim_text": "The model was trained for 3.5 days on eight GPUs.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000014",
+      "original_sentence_id": "S000010",
+      "original_sentence": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.0 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.",
+      "atomic_claim_text": "The training costs of the model are a small fraction of the training costs of the best models from the literature.",
+      "page_number": 1,
+      "paragraph_id": "P000005",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000015",
+      "original_sentence_id": "S000012",
+      "original_sentence": "Recurrent neural networks, long short-term memory [12] and gated recurrent [7] neural networks in particular, have been ﬁrmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [29, 2, 5].",
+      "atomic_claim_text": "Recurrent neural networks have been firmly established as state-of-the-art approaches in sequence modeling and transduction problems such as language modeling and machine translation.",
+      "page_number": 1,
+      "paragraph_id": "P000007",
+      "original_citation_markers": [
+        "[12]",
+        "[7]",
+        "[29, 2, 5]"
+      ],
+      "candidate_reference_ids": [
+        "12",
+        "7",
+        "29",
+        "2",
+        "5"
+      ],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000016",
+      "original_sentence_id": "S000012",
+      "original_sentence": "Recurrent neural networks, long short-term memory [12] and gated recurrent [7] neural networks in particular, have been ﬁrmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [29, 2, 5].",
+      "atomic_claim_text": "Long short-term memory networks have been firmly established as state-of-the-art approaches in sequence modeling and transduction problems such as language modeling and machine translation.",
+      "page_number": 1,
+      "paragraph_id": "P000007",
+      "original_citation_markers": [
+        "[12]",
+        "[7]",
+        "[29, 2, 5]"
+      ],
+      "candidate_reference_ids": [
+        "12",
+        "7",
+        "29",
+        "2",
+        "5"
+      ],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000017",
+      "original_sentence_id": "S000012",
+      "original_sentence": "Recurrent neural networks, long short-term memory [12] and gated recurrent [7] neural networks in particular, have been ﬁrmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [29, 2, 5].",
+      "atomic_claim_text": "Gated recurrent neural networks have been firmly established as state-of-the-art approaches in sequence modeling and transduction problems such as language modeling and machine translation.",
+      "page_number": 1,
+      "paragraph_id": "P000007",
+      "original_citation_markers": [
+        "[12]",
+        "[7]",
+        "[29, 2, 5]"
+      ],
+      "candidate_reference_ids": [
+        "12",
+        "7",
+        "29",
+        "2",
+        "5"
+      ],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000018",
+      "original_sentence_id": "S000013",
+      "original_sentence": "Numerous efforts have since continued to push the boundaries of recurrent language models and encoder-decoder architectures [31, 21, 13].",
+      "atomic_claim_text": "Numerous efforts have continued to push the boundaries of recurrent language models.",
+      "page_number": 1,
+      "paragraph_id": "P000007",
+      "original_citation_markers": [
+        "[31, 21, 13]"
+      ],
+      "candidate_reference_ids": [
+        "31",
+        "21",
+        "13"
+      ],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000019",
+      "original_sentence_id": "S000013",
+      "original_sentence": "Numerous efforts have since continued to push the boundaries of recurrent language models and encoder-decoder architectures [31, 21, 13].",
+      "atomic_claim_text": "Numerous efforts have continued to push the boundaries of encoder-decoder architectures.",
+      "page_number": 1,
+      "paragraph_id": "P000007",
+      "original_citation_markers": [
+        "[31, 21, 13]"
+      ],
+      "candidate_reference_ids": [
+        "31",
+        "21",
+        "13"
+      ],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000020",
+      "original_sentence_id": "S000015",
+      "original_sentence": "Listing order is random.",
+      "atomic_claim_text": "Listing order is random.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000021",
+      "original_sentence_id": "S000016",
+      "original_sentence": "Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea.",
+      "atomic_claim_text": "Jakob proposed replacing RNNs with self-attention.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000022",
+      "original_sentence_id": "S000016",
+      "original_sentence": "Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea.",
+      "atomic_claim_text": "Jakob started the effort to evaluate this idea.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "externally_verifiable",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000023",
+      "original_sentence_id": "S000017",
+      "original_sentence": "Ashish, with Illia, designed and implemented the ﬁrst Transformer models and has been crucially involved in every aspect of this work.",
+      "atomic_claim_text": "Ashish, with Illia, designed and implemented the first Transformer models.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000024",
+      "original_sentence_id": "S000017",
+      "original_sentence": "Ashish, with Illia, designed and implemented the ﬁrst Transformer models and has been crucially involved in every aspect of this work.",
+      "atomic_claim_text": "Ashish has been crucially involved in every aspect of this work.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000025",
+      "original_sentence_id": "S000018",
+      "original_sentence": "Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation and became the other person involved in nearly every detail.",
+      "atomic_claim_text": "Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000026",
+      "original_sentence_id": "S000018",
+      "original_sentence": "Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation and became the other person involved in nearly every detail.",
+      "atomic_claim_text": "Noam became the other person involved in nearly every detail.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000027",
+      "original_sentence_id": "S000019",
+      "original_sentence": "Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and tensor2tensor.",
+      "atomic_claim_text": "Niki designed countless model variants in our original codebase and tensor2tensor.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000028",
+      "original_sentence_id": "S000019",
+      "original_sentence": "Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and tensor2tensor.",
+      "atomic_claim_text": "Niki implemented countless model variants in our original codebase and tensor2tensor.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000029",
+      "original_sentence_id": "S000019",
+      "original_sentence": "Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and tensor2tensor.",
+      "atomic_claim_text": "Niki tuned countless model variants in our original codebase and tensor2tensor.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000030",
+      "original_sentence_id": "S000019",
+      "original_sentence": "Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and tensor2tensor.",
+      "atomic_claim_text": "Niki evaluated countless model variants in our original codebase and tensor2tensor.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000031",
+      "original_sentence_id": "S000020",
+      "original_sentence": "Llion also experimented with novel model variants, was responsible for our initial codebase, and efﬁcient inference and visualizations.",
+      "atomic_claim_text": "Llion experimented with novel model variants.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000032",
+      "original_sentence_id": "S000020",
+      "original_sentence": "Llion also experimented with novel model variants, was responsible for our initial codebase, and efﬁcient inference and visualizations.",
+      "atomic_claim_text": "Llion was responsible for our initial codebase.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    },
+    {
+      "atomic_claim_id": "AC000033",
+      "original_sentence_id": "S000020",
+      "original_sentence": "Llion also experimented with novel model variants, was responsible for our initial codebase, and efﬁcient inference and visualizations.",
+      "atomic_claim_text": "Llion was responsible for efficient inference and visualizations.",
+      "page_number": 1,
+      "paragraph_id": "P000008",
+      "original_citation_markers": [],
+      "candidate_reference_ids": [],
+      "claim_identification_status": "factual_candidate",
+      "claim_type": "study_specific",
+      "processing_warnings": []
+    }
+  ]
+}
