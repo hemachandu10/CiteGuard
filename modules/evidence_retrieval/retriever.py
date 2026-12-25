@@ -24,9 +24,24 @@ _STOPWORDS = {
 }
 
 
+def _light_stem(token: str) -> str:
+    """Minimal zero-dependency suffix normalization for scientific retrieval."""
+    if len(token) <= 4 or any(ch.isdigit() for ch in token):
+        return token
+    for suffix in ("ations", "ation", "ising", "izing", "ments", "ment", "ness", "ities", "ity", "ings", "ing", "ions", "ion", "ies", "ers", "ed", "es", "s"):
+        if token.endswith(suffix) and len(token) - len(suffix) >= 4:
+            base = token[: -len(suffix)]
+            return base + ("y" if suffix == "ies" else "")
+    return token
+
+
 def _tokenize(text: str) -> list[str]:
     tokens = re.findall(r"[a-z0-9]+(?:\.[0-9]+)?%?", (text or "").lower())
-    return [t for t in tokens if (len(t) > 1 or t.isdigit()) and t not in _STOPWORDS]
+    return [
+        _light_stem(t)
+        for t in tokens
+        if (len(t) > 1 or t.isdigit()) and t not in _STOPWORDS
+    ]
 
 
 class EvidenceRetriever:
@@ -136,6 +151,10 @@ class EvidenceRetriever:
             return results
 
         q_tf = Counter(q_tokens)
+        q_bigrams = {
+            (q_tokens[j], q_tokens[j + 1])
+            for j in range(len(q_tokens) - 1)
+        }
         bm25_raw = [self._bm25_score(q_tokens, i) for i in range(self._n_docs)]
         max_bm25 = max(bm25_raw) or 1.0
 
@@ -148,11 +167,22 @@ class EvidenceRetriever:
             elif strategy == "tfidf_only":
                 combined = cos
             else:
-                # Slight boost for exact numeric token overlap (critical for scientific claims).
+                # Boost exact numeric token overlap (critical for scientific claims)
+                # and consecutive bigram overlap (helps long multi-topic webpages).
                 q_nums = {t for t in q_tokens if any(ch.isdigit() for ch in t)}
                 d_nums = {t for t in self._tf[i] if any(ch.isdigit() for ch in t)}
                 num_bonus = 0.1 * (len(q_nums & d_nums) / len(q_nums)) if q_nums else 0.0
-                combined = 0.55 * norm_bm25 + 0.45 * cos + num_bonus
+                d_toks = self._doc_tokens[i]
+                d_bigrams = {
+                    (d_toks[j], d_toks[j + 1])
+                    for j in range(len(d_toks) - 1)
+                }
+                bigram_bonus = (
+                    0.1 * (len(q_bigrams & d_bigrams) / len(q_bigrams))
+                    if q_bigrams
+                    else 0.0
+                )
+                combined = 0.55 * norm_bm25 + 0.45 * cos + num_bonus + bigram_bonus
             if combined > 0.0:
                 scored.append((combined, i))
 

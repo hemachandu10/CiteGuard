@@ -410,28 +410,52 @@ _ADAPTERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
 }
 
 
+def _scholarly_ttl_seconds() -> float:
+    import os
+    try:
+        days = float(os.getenv("CITEGUARD_SCHOLARLY_CACHE_TTL_DAYS", "7"))
+    except ValueError:
+        days = 7.0
+    return max(0.0, days) * 86400.0
+
+
 def search_multi_source(
     query: str,
     *,
     sources: tuple[str, ...] = SCHOLARLY_SOURCES,
     max_per_source: int = 2,
     cache_dir: Path | None = None,
+    ttl_seconds: float | None = None,
     adapters: dict[str, Callable[..., list[dict[str, Any]]]] | None = None,
 ) -> list[dict[str, Any]]:
     """Query multiple scholarly sources and return deduplicated results.
 
     Caches ONLY non-empty results so transient outages retry later.
+    Uses normalized query keys to avoid duplicate cache entries, atomic writes,
+    and configurable TTL expiration (`CITEGUARD_SCHOLARLY_CACHE_TTL_DAYS`).
     """
+    import os
+    import time
+
     active = adapters or _ADAPTERS
+    norm_query = " ".join((query or "").strip().lower().split())
     cache_key = hashlib.sha256(
-        json.dumps({"q": query, "sources": list(sources), "k": max_per_source}, sort_keys=True).encode("utf-8")
+        json.dumps({"q": norm_query, "sources": sorted(sources), "k": max_per_source}, sort_keys=True).encode("utf-8")
     ).hexdigest()
+    ttl = _scholarly_ttl_seconds() if ttl_seconds is None else max(0.0, float(ttl_seconds))
     cache_path = (cache_dir / f"scholarly_{cache_key}.json") if cache_dir else None
     if cache_path and cache_path.is_file():
         try:
-            cached = json.loads(cache_path.read_text(encoding="utf-8"))
-            if isinstance(cached, list) and cached:
-                return cached
+            raw = json.loads(cache_path.read_text(encoding="utf-8"))
+            cached_at = cache_path.stat().st_mtime
+            items: Any = raw
+            if isinstance(raw, dict) and isinstance(raw.get("results"), list):
+                items = raw["results"]
+                if isinstance(raw.get("cached_at"), (int, float)):
+                    cached_at = float(raw["cached_at"])
+            is_fresh = ttl == 0.0 or (time.time() - cached_at) <= ttl
+            if is_fresh and isinstance(items, list) and items:
+                return items
         except (OSError, json.JSONDecodeError):
             pass
 
@@ -456,7 +480,10 @@ def search_multi_source(
     if combined and cache_path:
         try:
             cache_dir.mkdir(parents=True, exist_ok=True)  # type: ignore[union-attr]
-            cache_path.write_text(json.dumps(combined, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp = cache_path.with_suffix(f".{os.getpid()}.tmp")
+            payload = {"cached_at": time.time(), "results": combined}
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, cache_path)
         except OSError:
             pass
     return combined

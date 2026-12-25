@@ -160,8 +160,9 @@ def verify_atomic_claim(
 
     mismatches = list(alignment["mismatch_categories"])
     correction = alignment.get("correction_suggestion")
-    quote = _best_evidence_sentence(claim_text, evidence_text)
-    quote_ok, _, _ = verify_quote_in_source(quote, evidence_text)
+    quote_source_text = combined_text if len(evidence_passages) > 1 else evidence_text
+    quote = _best_evidence_sentence(claim_text, quote_source_text)
+    quote_ok, _, _ = verify_quote_in_source(quote, quote_source_text)
     explanation_parts = [nli_res["explanation"]]
     for comp in alignment["attribute_comparisons"]:
         if comp["status"] in ("MISMATCH", "INSUFFICIENT"):
@@ -232,6 +233,8 @@ def verify_atomic_claim(
         "evidence_page": top.get("page_number"),
         "evidence_chunk_id": top.get("chunk_id"),
         "evidence_source_title": top.get("source_title"),
+        "evidence_authors": top.get("authors"),
+        "evidence_publication_date": top.get("publication_date"),
         "evidence_doi": top.get("doi"),
         "evidence_url": top.get("source_url"),
         "retrieval_score": top.get("retrieval_score"),

@@ -29,6 +29,7 @@ from modules.evidence_verification.dual_verification import (
     run_dual_verification,
 )
 from modules.evidence_verification.nli_adapter import NLIAdapter
+from modules.evidence_verification.sentence_corrector import build_sentence_corrections
 from modules.evidence_verification.verifier import verify_atomic_claim
 from modules.mismatch_detection.taxonomy import ProcessingStatus
 
@@ -63,6 +64,7 @@ def run_verification_pipeline(
     use_attribute_alignment: bool = True,
     sentence_limit: int | None = None,
     max_claims_to_verify: int | None = 50,
+    previous_verification: dict[str, Any] | None = None,
     provided_evidence_map: dict[str, dict[str, Any]] | None = None,
     search_fn: Callable[..., list[dict[str, Any]]] = search_multi_source,
 ) -> dict[str, Any]:
@@ -95,12 +97,38 @@ def run_verification_pipeline(
         if r.get("reference_id") is not None
     }
 
+    # Build resume lookup of previously evaluated claims (never duplicate or re-verify).
+    prior_evaluated: dict[str, dict[str, Any]] = {}
+    if isinstance(previous_verification, dict):
+        for prev_c in previous_verification.get("claims") or []:
+            if not isinstance(prev_c, dict):
+                continue
+            prev_id = prev_c.get("atomic_claim_id")
+            prev_p1 = prev_c.get("verification_pass_1") or {}
+            prev_status = prev_p1.get("processing_status")
+            if (
+                prev_id
+                and prev_c.get("claim_class") in (
+                    ClaimClass.CITED_FACTUAL.value,
+                    ClaimClass.UNCITED_FACTUAL.value,
+                )
+                and not prev_c.get("deferred_by_limit")
+                and prev_status != ProcessingStatus.NOT_EVALUATED.value
+            ):
+                prior_evaluated[str(prev_id)] = prev_c
+
     verified_claims: list[dict[str, Any]] = []
+    seen_claim_ids: set[str] = set()
     verified_budget = max_claims_to_verify if max_claims_to_verify is not None else 10**9
     verified_so_far = 0
 
     for claim in classified:
         record = dict(claim)
+        cid = str(record.get("atomic_claim_id") or "")
+        if cid and cid in seen_claim_ids:
+            continue
+        if cid:
+            seen_claim_ids.add(cid)
         claim_class = record.get("claim_class")
 
         # Exclude non-factual statements completely from retrieval & LLM calls!
@@ -113,6 +141,7 @@ def run_verification_pipeline(
             record["dual_verification"] = None
             record["final_verdict"] = None
             record["recommended_sources"] = []
+            record["deferred_by_limit"] = False
             verified_claims.append(record)
             continue
 
@@ -125,6 +154,7 @@ def run_verification_pipeline(
             record["dual_verification"] = None
             record["final_verdict"] = None
             record["recommended_sources"] = []
+            record["deferred_by_limit"] = False
             verified_claims.append(record)
             continue
 
@@ -132,12 +162,21 @@ def run_verification_pipeline(
             record["verification_pass_1"] = {
                 "verdict": None,
                 "processing_status": ProcessingStatus.NOT_EVALUATED.value,
-                "explanation": f"Deferred by max_claims_to_verify limit ({max_claims_to_verify}).",
+                "explanation": "Not evaluated because the configured maximum verification limit was reached.",
             }
             record["dual_verification"] = None
             record["final_verdict"] = None
             record["recommended_sources"] = []
+            record["deferred_by_limit"] = True
             verified_claims.append(record)
+            continue
+
+        # Reuse previously completed verification result when resuming with same/higher limit.
+        if cid and cid in prior_evaluated:
+            reused = dict(prior_evaluated[cid])
+            reused["deferred_by_limit"] = False
+            verified_claims.append(reused)
+            verified_so_far += 1
             continue
 
         verified_so_far += 1
@@ -168,6 +207,8 @@ def run_verification_pipeline(
                             doi=resolved.get("doi"),
                             source_url=resolved.get("url"),
                             source_title=resolved.get("title"),
+                            authors=resolved.get("authors"),
+                            publication_date=resolved.get("publication_date"),
                             availability_level=resolved.get("availability_level", "FULL_TEXT"),
                         )
                     else:
@@ -348,20 +389,74 @@ def run_verification_pipeline(
         verified_claims.append(record)
 
     citation_aggs = aggregate_citation_verdicts(verified_claims)
-    summary = build_verification_summary(stage2_result, verified_claims, citation_aggs)
+    sentence_corrections = build_sentence_corrections(
+        verified_claims,
+        llm=llm,
+        use_llm_refinement=(llm is not None),
+    )
+    summary = build_verification_summary(
+        stage2_result,
+        verified_claims,
+        citation_aggs,
+        max_claims_to_verify=max_claims_to_verify,
+    )
+
+    # Distinguish configured LLM metadata from actually-used inference provider.
+    configured_provider = (
+        getattr(getattr(llm, "config", None), "provider", getattr(llm, "provider", None))
+        if llm
+        else None
+    )
+    configured_model = (
+        getattr(getattr(llm, "config", None), "model", getattr(llm, "model", None))
+        if llm
+        else None
+    )
+    if configured_provider in ("", "none", "disabled"):
+        configured_provider = None
+        configured_model = None
+
+    actual_providers: list[str] = []
+    actual_models: list[str] = []
+    backends_used: set[str] = set()
+    for vc in verified_claims:
+        p1 = vc.get("verification_pass_1") or {}
+        if p1.get("verification_method") and p1.get("verification_method") != "none":
+            backends_used.add(str(p1["verification_method"]))
+        if p1.get("provider"):
+            actual_providers.append(str(p1["provider"]))
+            if p1.get("model"):
+                actual_models.append(str(p1["model"]))
+        s2 = (vc.get("dual_verification") or {}).get("second_result") or {}
+        if s2.get("verification_method") and s2.get("verification_method") != "none":
+            backends_used.add(str(s2["verification_method"]))
+        if s2.get("provider"):
+            actual_providers.append(str(s2["provider"]))
+            if s2.get("model"):
+                actual_models.append(str(s2["model"]))
+
+    llm_actually_used = bool(actual_providers)
+    used_provider = actual_providers[-1] if actual_providers else None
+    used_model = actual_models[-1] if actual_models else None
 
     return {
         "schema_version": VERIFICATION_SCHEMA_VERSION,
         "decomposition_source": decomp_source,
         "retrieval_backend": "bm25_tfidf",
         "nli_backend": adapter.backend,
-        "llm_provider": getattr(llm, "last_used_provider", getattr(llm, "provider", None)) if llm else None,
-        "llm_model": getattr(llm, "last_used_model", getattr(llm, "model", None)) if llm else None,
+        "configured_llm_provider": configured_provider,
+        "configured_llm_model": configured_model,
+        "llm_actually_used": llm_actually_used,
+        "llm_provider": used_provider,
+        "llm_model": used_model,
+        "verification_backends_used": sorted(backends_used),
         "online_lookup_enabled": allow_online_lookup,
         "dual_verification_enabled": enable_dual_verification,
         "attribute_alignment_enabled": use_attribute_alignment,
+        "max_claims_to_verify": max_claims_to_verify,
         "summary": summary,
         "claims": verified_claims,
         "citation_aggregations": citation_aggs,
+        "sentence_corrections": sentence_corrections,
         "warnings": warnings,
     }

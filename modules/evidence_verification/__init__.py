@@ -9,14 +9,20 @@ from modules.evidence_verification.dual_verification import (
     run_dual_verification,
 )
 from modules.evidence_verification.nli_adapter import NLIAdapter, predict_nli
+from modules.evidence_verification.sentence_corrector import (
+    CorrectionStatus,
+    build_sentence_corrections,
+)
 from modules.evidence_verification.verifier import (
     verify_atomic_claim,
     verify_quote_in_source,
 )
 
 __all__ = [
+    "CorrectionStatus",
     "NLIAdapter",
     "aggregate_citation_verdicts",
+    "build_sentence_corrections",
     "build_verification_summary",
     "needs_dual_verification",
     "predict_nli",

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import os
 import re
+import urllib.parse
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Callable
 
@@ -23,6 +25,197 @@ from modules.evidence_retrieval.scholarly_sources import (
 
 _ARXIV_ID_RE = re.compile(r"(?:arXiv[:\s]*|abs/|arxiv\.org/(?:abs|pdf)/)(\d{4}\.\d{4,5})(?:v\d+)?", re.IGNORECASE)
 _DOI_RE = re.compile(r"(10\.\d{4,}/[^\s,;]+)")
+_URL_RE = re.compile(r"https?://[^\s<>\"'\]\)]+", re.IGNORECASE)
+
+
+def _extract_reference_urls(reference: dict[str, Any]) -> list[str]:
+    """Extract valid, normalized HTTP/HTTPS URLs from reference fields."""
+    candidates: list[str] = []
+    explicit_url = reference.get("url")
+    if isinstance(explicit_url, str) and explicit_url.strip():
+        candidates.append(explicit_url.strip())
+
+    raw = str(reference.get("original_text") or "")
+    # Repair common PDF line-wrap right after the scheme (e.g. "https:\n//doi.org/...").
+    repaired_raw = re.sub(r"(https?:)\s*\n\s*(//)", r"\1\2", raw, flags=re.IGNORECASE)
+    for match in _URL_RE.finditer(repaired_raw):
+        candidates.append(match.group(0))
+
+    valid_urls: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        cleaned = candidate.rstrip(".,;:!?")
+        try:
+            parsed = urllib.parse.urlparse(cleaned)
+        except ValueError:
+            continue
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+            continue
+        # Reject bare hosts containing whitespace or obvious invalid characters.
+        if any(ch.isspace() for ch in cleaned):
+            continue
+        if cleaned not in seen:
+            seen.add(cleaned)
+            valid_urls.append(cleaned)
+    return valid_urls
+
+
+class _ReadableHTMLParser(HTMLParser):
+    """Lightweight stdlib HTML parser extracting readable text and metadata."""
+
+    _SKIP_TAGS = {"script", "style", "noscript", "nav", "header", "footer", "svg", "aside", "form"}
+    _BLOCK_TAGS = {"p", "div", "article", "section", "h1", "h2", "h3", "h4", "h5", "h6", "li", "br", "tr"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self._in_title = False
+        self._text_parts: list[str] = []
+        self._title_parts: list[str] = []
+        self.meta_title: str | None = None
+        self.publication_date: str | None = None
+        self.authors: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t in self._SKIP_TAGS:
+            self._skip_depth += 1
+            return
+        if t == "title":
+            self._in_title = True
+            return
+        attr_map = {k.lower(): (v or "").strip() for k, v in attrs}
+        if t == "meta":
+            key = (attr_map.get("property") or attr_map.get("name") or "").lower()
+            content = attr_map.get("content", "")
+            if not content:
+                return
+            if key in ("og:title", "twitter:title", "citation_title") and not self.meta_title:
+                self.meta_title = content
+            elif key in (
+                "article:published_time",
+                "citation_publication_date",
+                "citation_date",
+                "pubdate",
+                "date",
+                "dc.date",
+            ) and not self.publication_date:
+                self.publication_date = content
+            elif key in ("author", "article:author", "citation_author"):
+                if content not in self.authors:
+                    self.authors.append(content)
+            return
+        if t == "time" and not self.publication_date and attr_map.get("datetime"):
+            self.publication_date = attr_map["datetime"]
+        if self._skip_depth == 0 and t in self._BLOCK_TAGS:
+            self._text_parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in self._SKIP_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif t == "title":
+            self._in_title = False
+        elif self._skip_depth == 0 and t in self._BLOCK_TAGS:
+            self._text_parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self._title_parts.append(data)
+        if self._skip_depth == 0:
+            self._text_parts.append(data)
+
+    def extracted(self) -> dict[str, Any]:
+        raw_text = "".join(self._text_parts)
+        lines = [re.sub(r"\s+", " ", line).strip() for line in raw_text.splitlines()]
+        clean_text = "\n".join(line for line in lines if line).strip()
+        title = (self.meta_title or re.sub(r"\s+", " ", "".join(self._title_parts))).strip() or None
+        return {
+            "text": clean_text,
+            "title": title,
+            "publication_date": self.publication_date,
+            "authors": ", ".join(self.authors) if self.authors else None,
+        }
+
+
+def _fetch_direct_url(
+    url: str,
+    *,
+    timeout: int = 15,
+    max_chars: int = 40000,
+) -> dict[str, Any] | None:
+    """Safely fetch a direct HTTP/HTTPS URL (HTML webpage or PDF)."""
+    try:
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+            return None
+        resp = requests.get(
+            url,
+            timeout=timeout,
+            allow_redirects=True,
+            headers={
+                "User-Agent": "CiteGuard/1.0 (academic citation verification)",
+                "Accept": "text/html,application/pdf;q=0.9,*/*;q=0.8",
+            },
+        )
+        if resp.status_code != 200:
+            return None
+
+        content_type = (resp.headers.get("content-type") or "").lower()
+        raw_bytes = getattr(resp, "content", b"") or b""
+        final_url = getattr(resp, "url", None) or url
+
+        # Handle direct PDF links cleanly.
+        if "application/pdf" in content_type or raw_bytes.startswith(b"%PDF"):
+            pages = _extract_pdf_pages_from_bytes(raw_bytes)
+            if pages:
+                return {
+                    "source_type": "direct_pdf_url",
+                    "availability_level": "FULL_TEXT",
+                    "url": final_url,
+                    "title": None,
+                    "publication_date": None,
+                    "authors": None,
+                    "pages": pages,
+                }
+            return None
+
+        # Reject clearly binary non-HTML content.
+        if content_type and not any(t in content_type for t in ("text/html", "application/xhtml", "text/plain")):
+            return None
+
+        html_text = resp.text or ""
+        if "text/plain" in content_type:
+            clean_text = re.sub(r"\s+", " ", html_text).strip()[:max_chars]
+            if len(clean_text) < 80:
+                return None
+            return {
+                "source_type": "direct_webpage",
+                "availability_level": "FULL_TEXT",
+                "url": final_url,
+                "title": None,
+                "publication_date": None,
+                "authors": None,
+                "pages": [{"page_number": 1, "text": clean_text}],
+            }
+
+        parser = _ReadableHTMLParser()
+        parser.feed(html_text)
+        extracted = parser.extracted()
+        text = extracted["text"][:max_chars]
+        if len(text) < 80:
+            return None
+        return {
+            "source_type": "direct_webpage",
+            "availability_level": "FULL_TEXT",
+            "url": final_url,
+            "title": extracted["title"],
+            "publication_date": extracted["publication_date"],
+            "authors": extracted["authors"],
+            "pages": [{"page_number": 1, "text": text}],
+        }
+    except Exception:
+        return None
 
 
 def _extract_pdf_pages_from_bytes(pdf_bytes: bytes) -> list[dict[str, Any]]:
@@ -224,7 +417,28 @@ def resolve_cited_reference(
                 "reason": None,
             }
 
-    # 3c. Title-guarded multi-source search
+    # 3c. Direct HTTP/HTTPS webpage or PDF URL embedded in the reference.
+    # Skips bare doi.org/arxiv.org landing URLs if already handled, while
+    # fetching regular article/blog/report URLs such as https://gptzero.me/news/neurips/.
+    direct_urls = _extract_reference_urls(reference)
+    for direct_url in direct_urls:
+        fetched = _fetch_direct_url(direct_url)
+        if fetched:
+            return {
+                "reference_id": ref_id,
+                "status": "AVAILABLE",
+                "availability_level": fetched["availability_level"],
+                "source_type": fetched["source_type"],
+                "title": fetched["title"] or title or raw[:120],
+                "authors": fetched["authors"] or reference.get("authors"),
+                "publication_date": fetched["publication_date"] or reference.get("publication_year"),
+                "doi": doi,
+                "url": fetched["url"],
+                "pages": fetched["pages"],
+                "reason": None,
+            }
+
+    # 3d. Title-guarded multi-source search
     query = title or re.sub(r"[^\w\s]", " ", raw).strip()[:160]
     if query:
         hits = search_fn(

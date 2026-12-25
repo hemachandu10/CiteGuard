@@ -228,3 +228,62 @@ def test_legacy_saved_json_loads_without_source_hash(
     app.button[0].click().run()
     assert not app.exception
 
+
+def test_provider_selector_lists_all_supported_providers_and_hides_keys(monkeypatch) -> None:
+    secret_groq = "gsk_DO_NOT_EXPOSE_THIS_SECRET_123456"
+    secret_google = "AIzaDO_NOT_EXPOSE_THIS_SECRET_123456"
+    monkeypatch.setenv("CITEGUARD_LLM_PROVIDER", "none")
+    monkeypatch.setenv("GROQ_API_KEY", secret_groq)
+    monkeypatch.setenv("GOOGLE_API_KEY", secret_google)
+
+    app = AppTest.from_file(
+        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15
+    ).run()
+    assert not app.exception
+
+    provider_box = next(sb for sb in app.selectbox if sb.label == "LLM provider")
+    assert provider_box.options == ["groq", "google", "openrouter", "openai-compatible", "openai", "none"]
+    assert provider_box.value == "none"
+
+    # Switch to groq -> model defaults cleanly and secret is NEVER rendered
+    provider_box.set_value("groq").run()
+    assert not app.exception
+    model_box = next(ti for ti in app.text_input if ti.label == "Model")
+    assert model_box.value == "openai/gpt-oss-20b"
+    all_text = " ".join(c.value for c in app.caption) + " " + " ".join(w.value for w in app.warning)
+    assert secret_groq not in all_text
+    assert secret_google not in all_text
+    assert "configured (hidden)" in all_text
+
+    # Switch to google -> model defaults to gemini-2.0-flash and secret stays hidden
+    provider_box = next(sb for sb in app.selectbox if sb.label == "LLM provider")
+    provider_box.set_value("google").run()
+    assert not app.exception
+    model_box = next(ti for ti in app.text_input if ti.label == "Model")
+    assert model_box.value == "gemini-2.0-flash"
+    all_text = " ".join(c.value for c in app.caption) + " " + " ".join(w.value for w in app.warning)
+    assert secret_google not in all_text
+    assert "configured (hidden)" in all_text
+
+
+def test_offline_end_to_end_verification_renders_sentence_corrections_tab(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(settings, "UPLOADS_DIR", tmp_path / "uploads")
+    monkeypatch.setattr(settings, "PROCESSED_DIR", tmp_path / "processed")
+    monkeypatch.setenv("CITEGUARD_LLM_PROVIDER", "none")
+
+    app = AppTest.from_file(
+        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20
+    ).run()
+    app.file_uploader[0].upload("offline-verify.pdf", _sample_pdf()).run()
+    ver_toggle = next(t for t in app.toggle if "verification pipeline" in t.label.lower())
+    ver_toggle.set_value(True).run()
+    app.button[0].click().run()
+
+    assert not app.exception
+    tab_labels = [t.label for t in app.tabs]
+    assert any(label.startswith("Sentence Corrections") for label in tab_labels)
+    assert any(label.startswith("Download Reports") for label in tab_labels)
+    assert any("LLM used: `none (deterministic/offline)`" in c.value for c in app.caption)
+

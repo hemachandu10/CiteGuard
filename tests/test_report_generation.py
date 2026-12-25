@@ -118,3 +118,29 @@ def test_all_four_report_formats_render_cleanly():
     pdf_bytes = render_pdf_report(res)
     assert pdf_bytes.startswith(b"%PDF")
     assert len(pdf_bytes) > 500
+
+
+def test_json_export_sanitizes_local_windows_paths_and_preserves_http_urls():
+    res = _sample_verified_result()
+    res["document"]["stored_path"] = r"C:\Users\Dell\CiteGuard_Workspace\CiteGuard_Main\data\uploads\demo_abc123.pdf"
+    res["output_json_path"] = r"C:\Users\Dell\CiteGuard_Workspace\CiteGuard_Main\data\processed\demo_abc123.json"
+    res["verification"]["claims"][0]["verification_pass_1"]["evidence_url"] = "https://gptzero.me/news/neurips"
+    res["verification"]["claims"][0]["verification_pass_1"]["evidence_authors"] = "Nazar Shmatko"
+    res["verification"]["claims"][0]["verification_pass_1"]["evidence_publication_date"] = "2026-01-21"
+    res["verification"]["llm_actually_used"] = False
+    res["verification"]["configured_llm_provider"] = "openai"
+    res["verification"]["configured_llm_model"] = "openai/gpt-oss-20b"
+
+    parsed = json.loads(render_json_report(res).decode("utf-8"))
+    assert parsed["document"]["stored_path"] == "demo_abc123.pdf"
+    assert parsed["output_json_path"] == "demo_abc123.json"
+    assert parsed["verification"]["claims"][0]["verification_pass_1"]["evidence_url"] == "https://gptzero.me/news/neurips"
+    # Original in-memory dict must not be mutated
+    assert res["document"]["stored_path"].startswith("C:\\Users\\")
+
+    md = render_markdown_report(res)
+    assert "https://gptzero.me/news/neurips" in md
+    assert "Nazar Shmatko" in md
+    assert "2026-01-21" in md
+    assert "LLM actually used:" in md
+    assert "Configured LLM (not necessarily called):" in md

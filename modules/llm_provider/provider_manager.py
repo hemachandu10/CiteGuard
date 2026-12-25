@@ -79,6 +79,7 @@ class ProviderManager:
         self.recovered_temporary_errors = 0
         self.last_used_provider = self.provider
         self.last_used_model = self.model
+        self.current_source_sha256: str | None = None
         self.fallback_events: list[dict[str, Any]] = []
 
     def _cache_key(self, system_prompt: str, user_prompt: str, role: str = "primary") -> str:
@@ -121,6 +122,7 @@ class ProviderManager:
                             "prompt_version": self.prompt_version,
                             "provider": provider,
                             "model": model,
+                            "source_sha256": self.current_source_sha256,
                             "response": response,
                         },
                         ensure_ascii=False,

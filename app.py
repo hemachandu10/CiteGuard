@@ -22,6 +22,14 @@ from config.settings import (
 )
 from modules.pdf_processing.pipeline import process_manuscript
 from modules.pdf_processing.processor import PDFProcessingError
+from modules.pdf_processing.retention import (
+    DEFAULT_MAX_PAPERS,
+    can_access_result_path,
+    get_storage_summary,
+    list_retained_papers,
+    register_paper_and_prune,
+    sanitize_namespace,
+)
 from modules.pdf_processing.storage import save_processed_json, save_uploaded_pdf
 from modules.claim_identification.claim_processor import (
     METADATA_FILTER_VERSION,
@@ -40,7 +48,11 @@ from modules.evaluation.baselines import (
     evaluate_mismatch_benchmark,
 )
 from modules.llm_provider.llm_client import create_provider_manager
-from modules.llm_provider.model_config import ProviderConfig
+from modules.llm_provider.model_config import (
+    PROVIDER_DEFAULTS,
+    ProviderConfig,
+    ProviderStackConfig,
+)
 from modules.pipeline import run_verification_pipeline
 from modules.report_generation.reporter import (
     render_html_report,
@@ -390,6 +402,48 @@ def _show_verification_section(result: dict[str, Any]) -> None:
         return
 
     summary = ver.get("summary") or {}
+    claims = ver.get("claims") or []
+
+    def _is_deferred(c: dict[str, Any]) -> bool:
+        if c.get("claim_class") not in ("CITED_FACTUAL", "UNCITED_FACTUAL"):
+            return False
+        p1 = c.get("verification_pass_1") or {}
+        return bool(c.get("deferred_by_limit")) or p1.get("processing_status") == "NOT_EVALUATED"
+
+    cited_all = [c for c in claims if c.get("claim_class") == "CITED_FACTUAL"]
+    uncited_all = [c for c in claims if c.get("claim_class") == "UNCITED_FACTUAL"]
+    cited = [c for c in cited_all if not _is_deferred(c)]
+    uncited = [c for c in uncited_all if not _is_deferred(c)]
+    deferred_claims = [c for c in (cited_all + uncited_all) if _is_deferred(c)]
+    excluded = [c for c in claims if c.get("claim_class") == "NON_FACTUAL"]
+    uncertain = [c for c in claims if c.get("claim_class") == "CLASSIFICATION_UNCERTAIN"]
+    aggs = ver.get("citation_aggregations") or []
+    sentence_corrections = ver.get("sentence_corrections") or []
+
+    eligible_count = summary.get("eligible_factual_claims", len(cited_all) + len(uncited_all))
+    evaluated_count = summary.get("evaluated_claims", len(cited) + len(uncited))
+    deferred_count = summary.get("deferred_claims", len(deferred_claims))
+    limit_val = summary.get("max_claims_to_verify", ver.get("max_claims_to_verify"))
+    limit_label = str(limit_val) if limit_val is not None else "Unlimited"
+
+    # Progress and limit indicator
+    st.info(
+        f"**Verification progress:** {evaluated_count} of {eligible_count} eligible claims evaluated "
+        f"(configured maximum limit: `{limit_label}`)."
+    )
+    if deferred_count > 0:
+        st.warning(
+            f"{deferred_count} eligible claim(s) were not evaluated because the configured "
+            f"maximum verification limit ({limit_label}) was reached. "
+            "Only the evaluated subset is reflected in the verdict counts below."
+        )
+
+    row0 = st.columns(4)
+    row0[0].metric("Eligible factual claims", eligible_count)
+    row0[1].metric("Max verification limit", limit_label)
+    row0[2].metric("Evaluated claims", evaluated_count)
+    row0[3].metric("Deferred (not evaluated)", deferred_count)
+
     row1 = st.columns(4)
     row1[0].metric("Extracted sentences", summary.get("total_extracted_sentences", 0))
     row1[1].metric("Cited factual claims", summary.get("cited_factual_claims", 0))
@@ -408,36 +462,57 @@ def _show_verification_section(result: dict[str, Any]) -> None:
     row3[2].metric("Processing failures", summary.get("processing_failures", 0))
     row3[3].metric("Uncertain classification", summary.get("classification_uncertain_statements", 0))
 
+    used_llm_label = (
+        f"{ver.get('llm_provider')} / {ver.get('llm_model')}"
+        if ver.get("llm_actually_used") and ver.get("llm_provider")
+        else "none (deterministic/offline)"
+    )
+    cfg_llm_label = (
+        f"{ver.get('configured_llm_provider')} / {ver.get('configured_llm_model')}"
+        if ver.get("configured_llm_provider")
+        else "none"
+    )
     st.caption(
         f"Decomposition: `{ver.get('decomposition_source')}` · "
         f"Retrieval: `{ver.get('retrieval_backend')}` · "
         f"NLI: `{ver.get('nli_backend')}` · "
-        f"LLM: `{ver.get('llm_provider') or 'none'}` / `{ver.get('llm_model') or 'none'}` · "
+        f"LLM used: `{used_llm_label}` · "
+        f"Configured LLM: `{cfg_llm_label}` · "
         "Note: CiteGuard is an evidence-auditing framework, not an absolute truth engine."
     )
 
-    claims = ver.get("claims") or []
-    cited = [c for c in claims if c.get("claim_class") == "CITED_FACTUAL"]
-    uncited = [c for c in claims if c.get("claim_class") == "UNCITED_FACTUAL"]
-    excluded = [c for c in claims if c.get("claim_class") == "NON_FACTUAL"]
-    uncertain = [c for c in claims if c.get("claim_class") == "CLASSIFICATION_UNCERTAIN"]
-    aggs = ver.get("citation_aggregations") or []
-
-    v_cited, v_uncited, v_excl, v_agg, v_dl = st.tabs(
+    st.markdown("### Evaluated Claims")
+    v_cited, v_uncited, v_corr, v_excl, v_agg, v_dl = st.tabs(
         [
             f"Cited Factual ({len(cited)})",
             f"Uncited Factual ({len(uncited)})",
+            f"Sentence Corrections ({len(sentence_corrections)})",
             f"Excluded Non-Factual ({len(excluded)})",
             f"Citation Aggregation ({len(aggs)})",
             "Download Reports",
         ]
     )
 
+    _VERDICT_ICONS = {
+        "SUPPORTED": "✅",
+        "CONTRADICTED": "❌",
+        "PARTIALLY_SUPPORTED": "🟠",
+        "INSUFFICIENT_EVIDENCE": "🟡",
+        "CONFLICTING_VERIFICATION": "⚠️",
+        "SOURCE_UNAVAILABLE": "⚪",
+        "HUMAN_REVIEW_REQUIRED": "🔍",
+        "CORRECTED": "✅",
+        "PARTIALLY_CORRECTED": "🟠",
+        "NO_CORRECTION_AVAILABLE": "⚪",
+        "NOT_EVALUATED": "—",
+    }
+
     def _render_claim_card(c: dict[str, Any]) -> None:
         p1 = c.get("verification_pass_1") or {}
         dual = c.get("dual_verification") or {}
         status_label = c.get("final_verdict") or p1.get("processing_status") or "NOT_EVALUATED"
-        with st.expander(f"`{c.get('atomic_claim_id')}` · {status_label} · {str(c.get('atomic_claim_text', ''))[:90]}"):
+        icon = _VERDICT_ICONS.get(str(status_label), "•")
+        with st.expander(f"{icon} `{c.get('atomic_claim_id')}` · **{status_label}** · {str(c.get('atomic_claim_text', ''))[:90]}"):
             st.markdown(f"**Atomic claim:** {c.get('atomic_claim_text')}")
             st.markdown(f"**Original sentence (Page {c.get('page_number')}, Para `{c.get('paragraph_id')}`):** {c.get('original_sentence')}")
             st.caption(
@@ -447,11 +522,18 @@ def _show_verification_section(result: dict[str, Any]) -> None:
                 f"Status: `{p1.get('processing_status')}` · "
                 f"Availability: `{p1.get('availability_level')}`"
             )
-            if p1.get("evidence_source_title"):
+            if p1.get("evidence_source_title") or p1.get("evidence_url"):
+                meta_parts = [f"DOI: {p1.get('evidence_doi') or 'N/A'}", f"Page: {p1.get('evidence_page') or 'N/A'}"]
+                if p1.get("evidence_authors"):
+                    meta_parts.append(f"Authors: {p1['evidence_authors']}")
+                if p1.get("evidence_publication_date"):
+                    meta_parts.append(f"Date: {p1['evidence_publication_date']}")
                 st.write(
-                    f"**Evidence source:** {p1.get('evidence_source_title')} "
-                    f"(DOI: {p1.get('evidence_doi') or 'N/A'}, Page: {p1.get('evidence_page') or 'N/A'})"
+                    f"**Evidence source:** {p1.get('evidence_source_title') or 'Web/Scholarly source'} "
+                    f"({' · '.join(meta_parts)})"
                 )
+                if p1.get("evidence_url") and str(p1["evidence_url"]).startswith(("http://", "https://")):
+                    st.caption(f"Source URL: {p1['evidence_url']}")
             if p1.get("evidence_quote"):
                 st.info(
                     f"Quote (verified={p1.get('quote_verified_in_source')}): \"{p1.get('evidence_quote')}\""
@@ -485,14 +567,64 @@ def _show_verification_section(result: dict[str, Any]) -> None:
             for c in cited:
                 _render_claim_card(c)
         else:
-            st.info("No cited factual claims detected.")
+            st.info("No evaluated cited factual claims.")
 
     with v_uncited:
         if uncited:
             for c in uncited:
                 _render_claim_card(c)
         else:
-            st.info("No uncited factual claims detected.")
+            st.info("No evaluated uncited factual claims.")
+
+    with v_corr:
+        if sentence_corrections:
+            st.caption(
+                "Suggested corrections are derived strictly from retrieved evidence and do not modify the uploaded manuscript. "
+                "Always review before editing."
+            )
+            for sc in sentence_corrections:
+                status = sc.get("correction_status") or "NO_CORRECTION_AVAILABLE"
+                sc_icon = _VERDICT_ICONS.get(str(status), "•")
+                with st.expander(f"{sc_icon} `{sc.get('original_sentence_id')}` (p.{sc.get('page_number')}) · **{status}** · {str(sc.get('original_sentence', ''))[:80]}"):
+                    col_orig, col_corr = st.columns(2)
+                    with col_orig:
+                        st.markdown("**Original sentence**")
+                        st.write(sc.get("original_sentence"))
+                    with col_corr:
+                        st.markdown("**Suggested corrected sentence**")
+                        if sc.get("suggested_corrected_sentence"):
+                            st.success(sc["suggested_corrected_sentence"])
+                        else:
+                            st.warning("No automated replacement available — manual review required.")
+                    st.caption(
+                        f"Status: `{status}` · Method: `{sc.get('correction_method')}` · "
+                        f"Citations: {', '.join(sc.get('citation_markers') or []) or 'None'} · "
+                        f"Mismatches: {', '.join(sc.get('mismatch_categories') or []) or 'None'}"
+                    )
+                    if sc.get("atomic_claims"):
+                        st.markdown("**Atomic claims & verdicts**")
+                        st.dataframe(
+                            [
+                                {
+                                    "ID": ac.get("atomic_claim_id"),
+                                    "Claim": ac.get("atomic_claim_text"),
+                                    "Verdict": ac.get("verdict") or ac.get("processing_status"),
+                                    "Mismatches": ", ".join(ac.get("mismatch_categories") or []) or "—",
+                                    "Attribution": ac.get("attribution_status"),
+                                }
+                                for ac in sc["atomic_claims"]
+                            ],
+                            hide_index=True,
+                        )
+                    for es in sc.get("evidence_sources") or []:
+                        if es.get("quote"):
+                            st.info(
+                                f"Evidence ({es.get('source_title') or 'Source'}, p.{es.get('page') or 'N/A'}): \"{es.get('quote')}\""
+                            )
+                    for note in sc.get("notes") or []:
+                        st.caption(f"• {note}")
+        else:
+            st.info("No sentence-level corrections generated for this manuscript.")
 
     with v_excl:
         if excluded:
@@ -563,19 +695,91 @@ def _show_verification_section(result: dict[str, Any]) -> None:
             key="dl_ver_pdf",
         )
 
+    # Clearly separated, collapsed-by-default section for limit-deferred claims.
+    with st.expander("Not Evaluated Claims", expanded=False):
+        if deferred_claims:
+            st.caption(
+                f"**{len(deferred_claims)} deferred claim(s)** · "
+                "Reason: Not evaluated because the configured maximum verification limit was reached."
+            )
+            st.dataframe(
+                [
+                    {
+                        "Claim ID": c.get("atomic_claim_id"),
+                        "Atomic Claim": c.get("atomic_claim_text"),
+                        "Original Sentence": c.get("original_sentence"),
+                        "Citation Markers": ", ".join(c.get("attributed_citation_markers") or []) or "None",
+                        "Reference IDs": ", ".join(c.get("attributed_reference_ids") or []) or "None",
+                        "Attribution Status": c.get("attribution_status"),
+                        "Reason": "Not evaluated because the configured maximum verification limit was reached.",
+                    }
+                    for c in deferred_claims
+                ],
+                hide_index=True,
+            )
+        else:
+            st.info("All eligible factual claims were evaluated.")
+
+
+_UI_PROVIDER_OPTIONS = ["groq", "google", "openrouter", "openai-compatible", "openai", "none"]
+
+
+def _api_key_for_provider(provider_name: str) -> str:
+    """Look up the configured API key for a specific provider without exposing it."""
+    p = (provider_name or "").strip().lower()
+    if p == "none":
+        return ""
+    if p == "google":
+        return (
+            os.getenv("GOOGLE_API_KEY")
+            or os.getenv("GEMINI_API_KEY")
+            or os.getenv("CITEGUARD_LLM_API_KEY")
+            or ""
+        )
+    if p == "groq":
+        return os.getenv("GROQ_API_KEY") or os.getenv("CITEGUARD_LLM_API_KEY") or ""
+    if p == "openrouter":
+        return os.getenv("OPENROUTER_API_KEY") or os.getenv("CITEGUARD_LLM_API_KEY") or ""
+    if p == "openai":
+        return os.getenv("OPENAI_API_KEY") or os.getenv("CITEGUARD_LLM_API_KEY") or ""
+    return (
+        os.getenv("CITEGUARD_LLM_API_KEY")
+        or os.getenv("GROQ_API_KEY")
+        or os.getenv("OPENROUTER_API_KEY")
+        or os.getenv("OPENAI_API_KEY")
+        or ""
+    )
+
 
 def LLM_PROVIDER_FROM_ENV() -> str:
-    return os.getenv("CITEGUARD_LLM_PROVIDER", "openai").strip().lower()
+    return (os.getenv("CITEGUARD_LLM_PROVIDER", "none").strip().lower() or "none")
 
 
-def LLM_MODEL_FROM_ENV() -> str:
-    return os.getenv("CITEGUARD_LLM_MODEL", "gpt-4o-mini")
+def LLM_MODEL_FROM_ENV(provider_name: str | None = None) -> str:
+    p = (provider_name or LLM_PROVIDER_FROM_ENV()).strip().lower()
+    defaults = PROVIDER_DEFAULTS.get(p)
+    if defaults:
+        env_model = os.getenv(defaults["model_env"], "").strip()
+        if env_model:
+            return env_model
+        if p == LLM_PROVIDER_FROM_ENV():
+            primary_env = os.getenv("CITEGUARD_LLM_MODEL", "").strip()
+            if primary_env:
+                return primary_env
+        return defaults["model"]
+    return os.getenv("CITEGUARD_LLM_MODEL", "openai/gpt-oss-20b")
 
 
-def LLM_BASE_URL_FROM_ENV() -> str:
-    return os.getenv(
-        "CITEGUARD_LLM_BASE_URL", "https://api.openai.com/v1"
-    ).rstrip("/")
+def LLM_BASE_URL_FROM_ENV(provider_name: str | None = None) -> str:
+    p = (provider_name or LLM_PROVIDER_FROM_ENV()).strip().lower()
+    if p == LLM_PROVIDER_FROM_ENV():
+        primary_url = os.getenv("CITEGUARD_LLM_BASE_URL", "").strip()
+        if primary_url:
+            return primary_url.rstrip("/")
+    defaults = PROVIDER_DEFAULTS.get(p)
+    if defaults:
+        return defaults["base_url"].rstrip("/")
+    return os.getenv("CITEGUARD_LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 
 
 def LLM_BATCH_SIZE_FROM_ENV() -> int:
@@ -586,16 +790,44 @@ def LLM_BATCH_SIZE_FROM_ENV() -> int:
 
 
 def LLM_API_KEY_FROM_ENV() -> str:
-    return (
-        os.getenv("CITEGUARD_LLM_API_KEY")
-        or os.getenv("GROQ_API_KEY")
-        or os.getenv("OPENAI_API_KEY")
-        or ""
-    )
+    return _api_key_for_provider(LLM_PROVIDER_FROM_ENV())
 
 
-def _saved_results() -> list[dict[str, Any]]:
+def _active_storage_namespace() -> str:
+    """Return 'local' for single-user runs, or an isolated per-session ID in multi-user mode."""
+    if os.getenv("CITEGUARD_MULTI_USER", "0") == "1":
+        if "citeguard_storage_namespace" not in st.session_state:
+            import uuid
+            st.session_state["citeguard_storage_namespace"] = f"session_{uuid.uuid4().hex[:16]}"
+        return sanitize_namespace(st.session_state["citeguard_storage_namespace"])
+    return sanitize_namespace(os.getenv("CITEGUARD_STORAGE_NAMESPACE", "local"))
+
+
+def _saved_results(namespace: str | None = None) -> list[dict[str, Any]]:
+    ns = sanitize_namespace(namespace or _active_storage_namespace())
+    retained = list_retained_papers(PROCESSED_DIR, namespace=ns)
     saved: list[dict[str, Any]] = []
+    if retained:
+        for entry in retained:
+            p_str = entry.get("processed_json_path")
+            if not p_str:
+                continue
+            path = Path(p_str)
+            if not path.is_file() or not can_access_result_path(path, PROCESSED_DIR, namespace=ns):
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                continue
+            if isinstance(data, dict):
+                data = migrate_legacy_result(data, path, UPLOADS_DIR)
+                saved.append({"path": path, "data": data})
+        return saved
+
+    # Fallback ONLY when no retention manifest exists yet in single-user local mode
+    # (preserves loading legacy manually-placed processed JSONs).
+    if os.getenv("CITEGUARD_MULTI_USER", "0") == "1":
+        return []
     for path in sorted(
         PROCESSED_DIR.glob("*.json"),
         key=lambda item: item.stat().st_mtime,
@@ -632,24 +864,17 @@ def main() -> None:
 
     saved_results = _saved_results()
     if saved_results:
-        with st.expander("View previous or resumable results"):
-            options = {
-                f"{item['data'].get('document', {}).get('original_filename', item['path'].name)} "
-                f"- {item['path'].name}": item
-                for item in saved_results
-            }
-            selected_saved = st.selectbox(
-                "Previously processed manuscript",
-                list(options),
-                key="previous_processed_result",
-            )
-            if st.button("Load previous result", icon=":material/history:", key="load_previous"):
-                selected = options[selected_saved]
-                loaded = selected["data"]
-                loaded["output_json_path"] = str(selected["path"])
+        current_saved = saved_results[0]
+        saved_doc = current_saved["data"].get("document", {})
+        saved_name = saved_doc.get("original_filename", current_saved["path"].name)
+        with st.expander("Current Stored Research Paper"):
+            st.write(f"**Stored paper:** {saved_name}")
+            if st.button("Load current paper results", icon=":material/description:", key="load_current_saved"):
+                loaded = current_saved["data"]
+                loaded["output_json_path"] = str(current_saved["path"])
                 st.session_state["processed_result"] = loaded
                 st.session_state["loaded_saved_result"] = True
-                st.success("Loaded the saved processed manuscript.")
+                st.success("Loaded the currently stored research paper.")
 
     uploaded_file = st.file_uploader(
         "Upload one scientific manuscript (PDF)",
@@ -663,23 +888,61 @@ def main() -> None:
             f"{uploaded_file.size:,} bytes ({uploaded_file.size / 1024:.1f} KB)"
         )
 
-    with st.expander("Stage 3A LLM setup"):
+    with st.expander("LLM Provider Setup & Stage 3A Options"):
+        env_provider = LLM_PROVIDER_FROM_ENV()
+        default_idx = (
+            _UI_PROVIDER_OPTIONS.index(env_provider)
+            if env_provider in _UI_PROVIDER_OPTIONS
+            else _UI_PROVIDER_OPTIONS.index("none")
+        )
+        env_stack = ProviderStackConfig.from_environment()
         st.write(
-            "Claim processing uses an external LLM only when enabled. "
-            "A paid API is not required for Stage 2. Configure API access and "
-            "a lower-cost JSON-capable model before enabling this section."
+            "Select an inference provider for optional LLM claim processing and "
+            "verification. Leave set to **`none`** to run CiteGuard fully offline "
+            "with deterministic methods (4 GB RAM friendly). Paid providers are never "
+            "selected automatically as fallbacks."
         )
         provider = st.selectbox(
             "LLM provider",
-            ["openai", "openai-compatible", "none"],
-            index=0 if LLM_PROVIDER_FROM_ENV() == "openai" else
-            (1 if LLM_PROVIDER_FROM_ENV() == "openai-compatible" else 2),
+            _UI_PROVIDER_OPTIONS,
+            index=default_idx,
+            key="llm_provider_select",
         )
-        model = st.text_input("Model", value=LLM_MODEL_FROM_ENV())
-        base_url = st.text_input(
-            "OpenAI-compatible base URL",
-            value=LLM_BASE_URL_FROM_ENV(),
+        model = st.text_input(
+            "Model",
+            value=LLM_MODEL_FROM_ENV(provider),
+            key=f"llm_model_{provider}",
+            disabled=(provider == "none"),
         )
+        if provider == "openai-compatible":
+            base_url = st.text_input(
+                "OpenAI-compatible base URL",
+                value=LLM_BASE_URL_FROM_ENV(provider),
+                key="llm_base_url_custom",
+            )
+        else:
+            base_url = LLM_BASE_URL_FROM_ENV(provider)
+            if provider != "none":
+                st.caption(f"Endpoint: `{base_url}`")
+
+        selected_api_key = _api_key_for_provider(provider)
+        fallback_names = [f"{fb.provider} ({fb.model})" for fb in env_stack.fallbacks]
+        if provider == "none":
+            st.info("Offline mode active: no external LLM API calls will be made.")
+        else:
+            key_status = "configured (hidden)" if selected_api_key else "NOT configured"
+            defaults = PROVIDER_DEFAULTS.get(provider, {})
+            key_var = defaults.get("key_env", "CITEGUARD_LLM_API_KEY")
+            st.caption(
+                f"API key (`{key_var}`): **{key_status}** · "
+                f"Configured free-tier fallbacks: {', '.join(fallback_names) if fallback_names else 'None'}"
+            )
+            if not selected_api_key:
+                st.warning(
+                    f"No API key found for `{provider}`. Add `{key_var}` to your local `.env` "
+                    "file, or keep provider set to `none` for offline mode."
+                )
+
         batch_size = st.number_input(
             "Batch size",
             min_value=1,
@@ -688,9 +951,10 @@ def main() -> None:
             step=1,
         )
         run_claim_processing = st.toggle(
-            "Enable LLM claim processing",
+            "Enable LLM claim processing (Stage 3A)",
             value=False,
-            help="Calls the configured external provider and requires an API key.",
+            disabled=(provider == "none"),
+            help="Calls the selected external provider and requires an API key.",
         )
         pilot_processing = st.toggle(
             "Pilot test: process only 20 sentences",
@@ -702,22 +966,17 @@ def main() -> None:
             value=True,
             help="Reuse successful local batches and process only remaining sentences.",
         )
-        if not LLM_API_KEY_FROM_ENV():
-            st.warning(
-                "No API key is configured. Set CITEGUARD_LLM_API_KEY, GROQ_API_KEY, "
-                "OPENROUTER_API_KEY, or GOOGLE_API_KEY in the local .env file."
-            )
 
     with st.expander("Verification Pipeline & Research Evaluation Options"):
         run_verification = st.toggle(
             "Run end-to-end verification pipeline (Stages 3B–8)",
             value=False,
-            help="Classifies atomic claims, attributes citations, retrieves evidence, runs attribute alignment, dual verification, and builds downloadable reports.",
+            help="Classifies atomic claims, attributes citations, retrieves evidence, runs attribute alignment, dual verification, sentence corrections, and builds downloadable reports.",
         )
         allow_online_lookup = st.toggle(
-            "Allow online scholarly search (OpenAlex, arXiv, Semantic Scholar, PubMed, Europe PMC)",
+            "Allow online scholarly search & direct URL retrieval",
             value=False,
-            help="Queries free official scholarly APIs for cited papers and uncited factual claims. Never fabricates metadata.",
+            help="Fetches direct HTTP/HTTPS reference URLs and queries free official APIs (OpenAlex, arXiv, Semantic Scholar, PubMed, Europe PMC). No API keys required.",
         )
         enable_dual_verification = st.toggle(
             "Enable selective dual verification for disputed cited claims",
@@ -729,6 +988,12 @@ def main() -> None:
             max_value=200,
             value=30,
             step=5,
+        )
+        nli_opt = os.getenv("CITEGUARD_NLI_ENABLED", "0") == "1"
+        dense_opt = os.getenv("CITEGUARD_DENSE_RETRIEVAL", "0") == "1"
+        st.caption(
+            f"Optional backends — Neural NLI: `{'enabled' if nli_opt else 'disabled (default: lexical_heuristic_nli)'}` · "
+            f"Dense retrieval (Sentence-Transformers/FAISS): `{'enabled' if dense_opt else 'disabled (default: bm25_tfidf)'}`"
         )
 
     process_clicked = st.button(
@@ -742,12 +1007,31 @@ def main() -> None:
             pdf_bytes = uploaded_file.getvalue()
             source_hash = hashlib.sha256(pdf_bytes).hexdigest()
             result = process_manuscript(pdf_bytes, uploaded_file.name)
+            # Build ONE shared ProviderManager for both Stage 3A and Verification
+            # so provider selection, model, API keys, and free-tier fallback stay consistent.
+            active_llm_manager = None
+            selected_key = _api_key_for_provider(provider) or None
+            if (run_claim_processing or run_verification) and provider != "none":
+                override = ProviderConfig(
+                    provider=provider,
+                    model=model.strip() or LLM_MODEL_FROM_ENV(provider),
+                    api_key=selected_key,
+                    base_url=base_url.rstrip("/") or LLM_BASE_URL_FROM_ENV(provider),
+                )
+                candidate_mgr = create_provider_manager(
+                    primary_override=override,
+                    cache_dir=CACHE_DIR,
+                )
+                if candidate_mgr.has_configured_provider():
+                    candidate_mgr.current_source_sha256 = source_hash
+                    active_llm_manager = candidate_mgr
+
             if run_claim_processing:
                 llm_config = LLMConfig(
                     provider=provider,
-                    model=model.strip() or "gpt-4o-mini",
-                    api_key=LLM_API_KEY_FROM_ENV() or None,
-                    base_url=base_url.rstrip("/") or "https://api.openai.com/v1",
+                    model=model.strip() or LLM_MODEL_FROM_ENV(provider),
+                    api_key=selected_key,
+                    base_url=base_url.rstrip("/") or LLM_BASE_URL_FROM_ENV(provider),
                 )
                 pilot_limit = 20 if pilot_processing else None
                 existing_result = _find_saved_result(source_hash)
@@ -782,9 +1066,10 @@ def main() -> None:
                 ):
                     claim_data = st.session_state["claim_processing_result"]
                 else:
+                    stage3a_client = active_llm_manager or create_llm_client(llm_config)
                     claim_data = process_claims(
                         result,
-                        create_llm_client(llm_config),
+                        stage3a_client,
                         batch_size=int(batch_size),
                         sentence_limit=pilot_limit,
                         source_sha256=source_hash,
@@ -800,28 +1085,21 @@ def main() -> None:
                     claim_data["atomic_claim_count"],
                 )
             if run_verification:
-                ver_llm = None
-                if run_claim_processing:
-                    override = ProviderConfig(
-                        provider=provider,
-                        model=model.strip() or "openai/gpt-oss-20b",
-                        api_key=LLM_API_KEY_FROM_ENV() or None,
-                        base_url=base_url.rstrip("/") or "https://api.openai.com/v1",
-                    )
-                    candidate_mgr = create_provider_manager(
-                        primary_override=override,
-                        cache_dir=CACHE_DIR,
-                    )
-                    if candidate_mgr.has_configured_provider():
-                        ver_llm = candidate_mgr
+                existing_for_ver = _find_saved_result(source_hash)
+                prior_ver = (
+                    existing_for_ver.get("verification")
+                    if isinstance(existing_for_ver, dict)
+                    else None
+                )
                 result["verification"] = run_verification_pipeline(
                     result,
-                    llm=ver_llm,
+                    llm=active_llm_manager,
                     local_pdf_dir=REFERENCE_PDFS_DIR,
                     cache_dir=CACHE_DIR,
                     allow_online_lookup=allow_online_lookup,
                     enable_dual_verification=enable_dual_verification,
                     max_claims_to_verify=int(max_claims_verify),
+                    previous_verification=prior_ver,
                 )
             saved_pdf_path = save_uploaded_pdf(pdf_bytes, uploaded_file.name, UPLOADS_DIR)
             result["document"]["stored_filename"] = saved_pdf_path.name
@@ -829,9 +1107,44 @@ def main() -> None:
             result["source_sha256"] = source_hash
             output_path = save_processed_json(result, uploaded_file.name, PROCESSED_DIR)
             result["output_json_path"] = str(output_path)
+
+            # Apply automatic single-paper retention ONLY AFTER new files are safely saved.
+            active_ns = _active_storage_namespace()
+            doc_info = result.get("document") or {}
+            ver_status = "completed" if result.get("verification") else "not_run"
+            retention_report = register_paper_and_prune(
+                namespace=active_ns,
+                source_sha256=source_hash,
+                original_filename=uploaded_file.name,
+                stored_pdf_path=saved_pdf_path,
+                processed_json_path=output_path,
+                uploads_dir=UPLOADS_DIR,
+                processed_dir=PROCESSED_DIR,
+                checkpoint_dir=CHECKPOINT_DIR,
+                cache_dir=CACHE_DIR,
+                paper_id=doc_info.get("document_id") or source_hash[:12],
+                page_count=doc_info.get("page_count"),
+                processing_status="completed",
+                verification_status=ver_status,
+                max_papers=DEFAULT_MAX_PAPERS,
+            )
+            if retention_report.get("cleanup_errors"):
+                st.warning(
+                    "Old paper data may still remain because cleanup encountered an error. "
+                    "CiteGuard will retry cleanup on the next upload."
+                )
+                for err_msg in retention_report["cleanup_errors"]:
+                    st.warning(f"Storage cleanup warning: {err_msg}")
+
             st.session_state["processed_result"] = result
             logger.info("Saved uploaded manuscript and result JSON: %s", output_path)
-            st.success("Manuscript processing completed.")
+            if retention_report.get("evicted_papers"):
+                st.success(
+                    "New research paper uploaded successfully. "
+                    "Previous research paper data has been replaced."
+                )
+            else:
+                st.success("Manuscript processing completed.")
         except PDFProcessingError as error:
             logger.info("Manuscript upload rejected: %s", error)
             st.error(str(error))
@@ -855,6 +1168,74 @@ def main() -> None:
             _show_results(result)
         else:
             st.info("Upload the processed manuscript again to view its results.")
+
+    st.divider()
+    with st.expander("Current Research Paper Storage"):
+        active_ns = _active_storage_namespace()
+        st_summary = get_storage_summary(
+            PROCESSED_DIR,
+            namespace=active_ns,
+            cache_dir=CACHE_DIR,
+            max_papers=DEFAULT_MAX_PAPERS,
+        )
+        cur = st_summary.get("current_paper")
+        cache_info = st_summary.get("cache") or {}
+        last_clean = st_summary.get("last_cache_cleanup") or {}
+        st.caption(
+            f"Retained papers: **{st_summary['retained_count']} / {st_summary['max_papers']} maximum** · "
+            f"Namespace: `{st_summary['namespace']}`"
+        )
+        if cur:
+            st.write(f"**Current paper filename:** {cur['original_filename']}")
+            st.write(f"**Paper ID:** `{cur['paper_id']}`")
+            st.write(f"**Upload date and time (UTC):** {cur.get('uploaded_at') or 'Unknown'}")
+            st.write(f"**Processing status:** {cur.get('processing_status', 'completed')}")
+            st.write(f"**Verification status:** {cur.get('verification_status', 'not_run')}")
+            st.write(
+                f"**Number of pages:** {cur['page_count'] if cur.get('page_count') is not None else 'Unknown'}"
+            )
+            st.write(
+                f"**Current paper storage:** {cur['kb']:.1f} KB ({cur['mb']:.2f} MB) "
+                f"across {cur.get('file_count', 0)} file(s)"
+            )
+        else:
+            st.info("No research paper is currently stored. Upload a research paper to begin.")
+
+        st.divider()
+        st.write("**Cache Storage Breakdown**")
+        paper_cache_kb = cache_info.get("paper_cache_bytes", 0) / 1024
+        shared_bytes = cache_info.get("shared_scholarly_bytes", 0) + cache_info.get("shared_quota_bytes", 0)
+        shared_files = cache_info.get("shared_scholarly_files", 0) + cache_info.get("shared_quota_files", 0)
+        legacy_kb = cache_info.get("legacy_untagged_llm_bytes", 0) / 1024
+        st.write(
+            f"- **Paper-specific LLM cache:** {cache_info.get('paper_cache_files', 0)} file(s) "
+            f"({paper_cache_kb:.1f} KB)"
+        )
+        st.write(
+            f"- **Shared cache (scholarly metadata + quota):** {shared_files} file(s) "
+            f"({shared_bytes / 1024:.1f} KB)"
+        )
+        if cache_info.get("legacy_untagged_llm_files", 0) > 0:
+            st.write(
+                f"- **Legacy untagged LLM cache (preserved, uncertain ownership):** "
+                f"{cache_info['legacy_untagged_llm_files']} file(s) ({legacy_kb:.1f} KB)"
+            )
+        st.write(
+            f"- **Total cache:** {cache_info.get('total_cache_files', 0)} file(s) "
+            f"({cache_info.get('total_cache_mb', 0.0):.2f} MB)"
+        )
+        if last_clean:
+            st.caption(
+                f"Last cleanup — expired: {last_clean.get('expired_count', 0)}, "
+                f"evicted (cap): {last_clean.get('evicted_count', 0)}, "
+                f"temp removed: {last_clean.get('temp_removed_count', 0)}, "
+                f"total deleted: {last_clean.get('total_deleted_count', 0)}"
+            )
+        if st_summary.get("pending_cleanup_count", 0) > 0:
+            st.warning(
+                f"{st_summary['pending_cleanup_count']} old file(s) are pending cleanup "
+                "and will be retried on the next upload."
+            )
 
     st.divider()
     with st.expander("Provider Health Check & Synthetic Pilot Benchmarks"):
@@ -897,12 +1278,14 @@ def main() -> None:
     st.write(
         "- **Implemented:** local PDF validation, section-aware text and "
         "publication-metadata segmentation, reference parsing, rule-based "
-        "citation extraction, reference mapping, optional free-tier multi-provider "
-        "LLM fallback (OpenRouter/Groq/Google), Stage 3A claim identification "
-        "and decomposition, Stage 3B atomic classification & claim–citation "
-        "attribution, BM25+TF-IDF evidence retrieval, 5-source scholarly API "
+        "citation extraction, reference mapping, free-tier multi-provider "
+        "LLM fallback (Groq / Google Gemini / OpenRouter), Stage 3A claim "
+        "identification and decomposition, Stage 3B atomic classification & "
+        "claim–citation attribution, word-boundary BM25+TF-IDF evidence retrieval, "
+        "direct HTTP/HTTPS reference URL retrieval, 5-source scholarly API "
         "adapters, 11-category scientific attribute alignment, selective dual "
-        "verification, citation-level aggregation, synthetic pilot benchmarks, "
+        "verification, citation-level aggregation, evidence-grounded "
+        "sentence-level corrections, synthetic pilot benchmarks, "
         "and downloadable JSON/Markdown/HTML/PDF reports."
     )
     st.write(

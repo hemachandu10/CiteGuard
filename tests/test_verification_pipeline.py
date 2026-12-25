@@ -190,3 +190,40 @@ def test_available_paper_with_no_matching_passage_is_insufficient_not_unavailabl
     assert claim["final_verdict"] == AtomicVerdict.INSUFFICIENT_EVIDENCE.value
     assert out["summary"]["unavailable_sources"] == 0
     assert out["summary"]["insufficient_evidence_claims"] == 1
+
+
+def test_configured_llm_not_reported_as_used_when_verification_runs_offline():
+    class _UnusedLLM:
+        provider = "openai"
+        model = "openai/gpt-oss-20b"
+        last_used_provider = "openai"
+        last_used_model = "openai/gpt-oss-20b"
+
+        def generate_json(self, sys_p, user_p):
+            raise RuntimeError("No API key configured")
+
+    stage2 = {
+        "document": {"original_filename": "x.pdf", "page_count": 1, "metadata": {}},
+        "sentences": [
+            {"sentence_id": "S1", "text": "Model X achieved 98% accuracy [1].", "page_number": 1, "paragraph_id": "P1"}
+        ],
+        "citations": [
+            {"associated_sentence_id": "S1", "citation_marker": "[1]", "reference_ids": ["1"], "mapped_reference_ids": ["1"], "mapping_status": "mapped"}
+        ],
+        "references": [{"reference_id": "1", "title": "Model X", "original_text": "[1] Model X"}],
+        "publication_metadata": [],
+    }
+    out = run_verification_pipeline(
+        stage2,
+        llm=_UnusedLLM(),
+        provided_evidence_map={
+            "1": {"title": "Model X", "pages": [{"page_number": 1, "text": "Model X achieved 92% accuracy."}]}
+        },
+        enable_dual_verification=False,
+    )
+    assert out["configured_llm_provider"] == "openai"
+    assert out["configured_llm_model"] == "openai/gpt-oss-20b"
+    assert out["llm_actually_used"] is False
+    assert out["llm_provider"] is None
+    assert out["llm_model"] is None
+    assert "lexical_heuristic_nli+attribute_alignment" in out["verification_backends_used"]

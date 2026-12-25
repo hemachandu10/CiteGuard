@@ -71,7 +71,7 @@ OpenRouter fallback models must end with `:free`. Paid OpenAI models are **never
 # Launch the Streamlit web interface
 .\.venv\Scripts\python.exe -m streamlit run app.py
 
-# Run the complete offline pytest suite (126 passed, 0 failed, 13 skipped)
+# Run the complete offline pytest suite (167 passed, 0 failed, 13 skipped)
 .\.venv\Scripts\python.exe -m pytest -q
 
 # Run reproducible end-to-end demo (writes JSON/MD/HTML/PDF to data/evaluation/demo_output/)
@@ -87,6 +87,25 @@ OpenRouter fallback models must end with `:free`. Paid OpenAI models are **never
 # $env:CITEGUARD_LIVE_SCHOLARLY_TEST="1"; .\.venv\Scripts\python.exe -m pytest tests/test_live_integrations.py
 # $env:CITEGUARD_LIVE_LLM_TEST="1";       .\.venv\Scripts\python.exe -m pytest tests/test_live_integrations.py
 ```
+
+## Free Deployment (Streamlit Community Cloud)
+
+1. Push the repository (without `.env` or local `data/` contents) to GitHub.
+2. In Streamlit Community Cloud, create a new app pointing to `app.py` on your chosen branch.
+3. Under **Advanced settings**, choose Python `3.11` or `3.12` (recommended for prebuilt wheels; local dev used `3.15.3`).
+4. Add secrets under **App settings → Secrets** (never commit secrets to Git):
+   ```toml
+   CITEGUARD_LLM_PROVIDER = "none"   # or "groq" / "google" / "openrouter"
+   CITEGUARD_MULTI_USER = "1"        # isolates storage per browser session
+   # GROQ_API_KEY = "..."
+   # GOOGLE_API_KEY = "..."
+   # OPENROUTER_API_KEY = "..."
+   # OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
+   ```
+5. **Storage & Retention Notice:**
+   - CiteGuard enforces a **Single Current Research Paper Retention Policy** (maximum `1` paper per namespace) and bounded TTL/size scholarly caching (`CITEGUARD_SCHOLARLY_CACHE_TTL_DAYS=7`, `CITEGUARD_SCHOLARLY_CACHE_MAX_ENTRIES=100`, `CITEGUARD_SCHOLARLY_CACHE_MAX_MB=10`).
+   - Free cloud filesystems are **ephemeral**: uploaded papers and manifests may be removed after app restarts or redeployments.
+   - Without authentication/login, `CITEGUARD_MULTI_USER=1` isolates browser sessions via `st.session_state`, which does **not** provide durable cross-restart user identity.
 
 ## Key Known Limitations
 

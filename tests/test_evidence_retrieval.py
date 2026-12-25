@@ -220,3 +220,215 @@ def test_all_five_scholarly_adapters_mocked(monkeypatch):
     assert ss.search_semantic_scholar("test") == []
     assert ss.search_pubmed("test") == []
     assert ss.search_europe_pmc("test") == []
+
+
+def test_direct_webpage_url_reference_resolution_and_metadata(monkeypatch):
+    from modules.evidence_retrieval import cited_resolver as cr
+
+    sample_html = """<!DOCTYPE html>
+    <html>
+    <head>
+      <title>GPTZero NeurIPS Report</title>
+      <meta property="og:title" content="GPTZero finds 100 new hallucinations in NeurIPS 2025 accepted papers" />
+      <meta property="article:published_time" content="2026-01-15" />
+      <meta name="author" content="Nazar Shmatko" />
+      <style>body { color: red; }</style>
+      <script>console.log("ignore me");</script>
+    </head>
+    <body>
+      <nav>Home | Pricing | Login</nav>
+      <article>
+        <h1>GPTZero finds 100 new hallucinations in NeurIPS 2025 accepted papers</h1>
+        <p>Our audit identified 100 hallucinated citations across accepted NeurIPS 2025 papers using automated verification pipelines.</p>
+      </article>
+      <footer>Copyright 2026</footer>
+    </body>
+    </html>"""
+
+    class _Resp:
+        status_code = 200
+        headers = {"content-type": "text/html; charset=utf-8"}
+        text = sample_html
+        content = sample_html.encode("utf-8")
+        url = "https://gptzero.me/news/neurips/"
+
+    monkeypatch.setattr(cr.requests, "get", lambda *a, **k: _Resp())
+    ref = {
+        "reference_id": "1",
+        "title": None,
+        "original_text": "[1] Nazar Shmatko et al. GPTZero finds 100 new hallucinations in NeurIPS 2025 accepted papers. https://gptzero.me/news/neurips/, 2026.",
+    }
+    resolved = resolve_cited_reference(ref, allow_online=True, search_fn=lambda *a, **k: [])
+    assert resolved["status"] == "AVAILABLE"
+    assert resolved["source_type"] == "direct_webpage"
+    assert resolved["availability_level"] == "FULL_TEXT"
+    assert resolved["url"] == "https://gptzero.me/news/neurips/"
+    assert "GPTZero finds 100 new hallucinations" in resolved["title"]
+    assert resolved["authors"] == "Nazar Shmatko"
+    assert resolved["publication_date"] == "2026-01-15"
+    body = resolved["pages"][0]["text"]
+    assert "100 hallucinated citations" in body
+    assert "ignore me" not in body
+    assert "Pricing" not in body
+
+
+def test_direct_url_handles_timeout_http_error_and_invalid_schemes(monkeypatch):
+    import requests as req
+    from modules.evidence_retrieval import cited_resolver as cr
+
+    assert cr._extract_reference_urls({"original_text": "See ftp://example.com/a and javascript:alert(1)"}) == []
+    assert cr._extract_reference_urls({"original_text": "Valid https://gptzero.me/news/neurips/."}) == [
+        "https://gptzero.me/news/neurips/"
+    ]
+
+    # Timeout -> SOURCE_UNAVAILABLE
+    def _timeout(*a, **k):
+        raise req.Timeout("timed out")
+
+    monkeypatch.setattr(cr.requests, "get", _timeout)
+    ref = {"reference_id": "1", "original_text": "[1] Report. https://gptzero.me/news/neurips/"}
+    res_to = resolve_cited_reference(ref, allow_online=True, search_fn=lambda *a, **k: [])
+    assert res_to["status"] == "SOURCE_UNAVAILABLE"
+
+    # HTTP 404 -> SOURCE_UNAVAILABLE
+    class _NotFound:
+        status_code = 404
+        headers = {"content-type": "text/html"}
+        text = "Not found"
+        content = b"Not found"
+        url = "https://gptzero.me/news/neurips/"
+
+    monkeypatch.setattr(cr.requests, "get", lambda *a, **k: _NotFound())
+    res_404 = resolve_cited_reference(ref, allow_online=True, search_fn=lambda *a, **k: [])
+    assert res_404["status"] == "SOURCE_UNAVAILABLE"
+
+
+def test_direct_pdf_url_resolution(monkeypatch):
+    from modules.evidence_retrieval import cited_resolver as cr
+
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "Direct PDF report found 92% accuracy across 10,000 images in controlled testing.")
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    class _PdfResp:
+        status_code = 200
+        headers = {"content-type": "application/pdf"}
+        content = pdf_bytes
+        text = ""
+        url = "https://example.org/report.pdf"
+
+    monkeypatch.setattr(cr.requests, "get", lambda *a, **k: _PdfResp())
+    ref = {"reference_id": "2", "original_text": "[2] Example report. https://example.org/report.pdf"}
+    resolved = resolve_cited_reference(ref, allow_online=True, search_fn=lambda *a, **k: [])
+    assert resolved["status"] == "AVAILABLE"
+    assert resolved["source_type"] == "direct_pdf_url"
+    assert "92% accuracy" in resolved["pages"][0]["text"]
+
+
+def test_direct_webpage_pipeline_verifies_without_assuming_support(monkeypatch):
+    from modules.evidence_retrieval import cited_resolver as cr
+    from modules.pipeline import run_verification_pipeline
+
+    sample_html = (
+        "<html><head><title>Web Report</title></head>"
+        "<body><article><p>Our audit checked NeurIPS 2025 papers and found 92% precision on citation errors. "
+        "It analyzed bibliography formatting across accepted conference submissions.</p></article></body></html>"
+    )
+
+    class _Resp:
+        status_code = 200
+        headers = {"content-type": "text/html"}
+        text = sample_html
+        content = sample_html.encode("utf-8")
+        url = "https://gptzero.me/news/neurips/"
+
+    monkeypatch.setattr(cr.requests, "get", lambda *a, **k: _Resp())
+    stage2 = {
+        "document": {"original_filename": "paper.pdf", "page_count": 1, "metadata": {}},
+        "sentences": [
+            {"sentence_id": "S1", "text": "Our audit found 98% precision on citation errors [1].", "page_number": 1, "paragraph_id": "P1"},
+            {"sentence_id": "S2", "text": "Quantum satellites reduced latency by 40% [1].", "page_number": 1, "paragraph_id": "P2"},
+        ],
+        "citations": [
+            {"associated_sentence_id": "S1", "citation_marker": "[1]", "reference_ids": ["1"], "mapped_reference_ids": ["1"], "mapping_status": "mapped"},
+            {"associated_sentence_id": "S2", "citation_marker": "[1]", "reference_ids": ["1"], "mapped_reference_ids": ["1"], "mapping_status": "mapped"},
+        ],
+        "references": [
+            {"reference_id": "1", "original_text": "[1] GPTZero report. https://gptzero.me/news/neurips/, 2026."}
+        ],
+        "publication_metadata": [],
+    }
+    ver = run_verification_pipeline(stage2, allow_online_lookup=True, enable_dual_verification=False, search_fn=lambda *a, **k: [])
+    by_sid = {c["original_sentence_id"]: c for c in ver["claims"]}
+    assert by_sid["S1"]["final_verdict"] == "CONTRADICTED"
+    assert by_sid["S1"]["verification_pass_1"]["evidence_url"] == "https://gptzero.me/news/neurips/"
+    assert by_sid["S2"]["final_verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert ver["summary"]["unavailable_sources"] == 0
+
+
+def test_long_webpage_word_boundary_chunking_metadata_and_claim_specific_selection():
+    from modules.evidence_verification.verifier import verify_atomic_claim
+
+    filler_a = "Background discussion about conference logistics, scheduling, and venue registration. " * 25
+    target_1 = (
+        "Automated hallucination detection tools identified 100 hallucinated citations "
+        "across 53 accepted NeurIPS 2025 papers using systematic reference verification."
+    )
+    filler_b = "Additional remarks on peer review committees and submission timelines. " * 25
+    target_2 = (
+        "In the secondary ablation, Model Z achieved 84% sensitivity on 1,200 pediatric radiographs "
+        "under controlled laboratory testing conditions."
+    )
+    long_page = f"{filler_a}\n\n{target_1}\n\n{filler_b}\n\n{target_2}"
+
+    chunks = chunk_pages(
+        [{"page_number": 1, "text": long_page}],
+        paper_id="ref:1",
+        source_url="https://example.org/long-report",
+        source_title="Long Web Audit Report",
+        authors="Alice Smith, Bob Jones",
+        publication_date="2026-01-21",
+        availability_level="FULL_TEXT",
+    )
+    assert len(chunks) >= 6
+    # Verify metadata preserved on every chunk
+    assert all(
+        c["source_url"] == "https://example.org/long-report"
+        and c["source_title"] == "Long Web Audit Report"
+        and c["authors"] == "Alice Smith, Bob Jones"
+        and c["publication_date"] == "2026-01-21"
+        for c in chunks
+    )
+    # Verify overlapping chunk starts never slice mid-word
+    for idx in range(1, len(chunks)):
+        prev_start = chunks[idx]["char_start"]
+        assert prev_start == 0 or long_page[prev_start - 1].isspace() or chunks[idx]["text"][0].isalnum()
+
+    retriever = EvidenceRetriever(chunks)
+    # Claim 1 uses morphological variant 'hallucination'/'detecting'/'accepted NeurIPS'
+    hits_1 = retriever.search("GPTZero detected hallucination cases in accepted NeurIPS papers", top_k=3)
+    assert "100 hallucinated citations" in hits_1[0]["text"]
+    assert hits_1[0]["authors"] == "Alice Smith, Bob Jones"
+
+    # Claim 2 selects the distant Model Z passage instead of the NeurIPS passage
+    hits_2 = retriever.search("Model Z achieved 91% sensitivity on 1,200 pediatric radiographs", top_k=3)
+    assert "Model Z achieved 84% sensitivity" in hits_2[0]["text"]
+
+    # Verifier receives preserved metadata + exact quote and detects real mismatch
+    ver_2 = verify_atomic_claim(
+        {"atomic_claim_text": "Model Z achieved 91% sensitivity on 1,200 pediatric radiographs."},
+        hits_2,
+    )
+    assert ver_2["verdict"] == "CONTRADICTED"
+    assert ver_2["evidence_url"] == "https://example.org/long-report"
+    assert ver_2["evidence_authors"] == "Alice Smith, Bob Jones"
+    assert ver_2["evidence_publication_date"] == "2026-01-21"
+    assert ver_2["quote_verified_in_source"] is True
+
+    # Does NOT force SUPPORTED on an unestablished broad claim despite keyword overlap
+    ver_1 = verify_atomic_claim(
+        {"atomic_claim_text": "Existing tools guarantee zero hallucinated references in accepted NeurIPS papers."},
+        hits_1,
+    )
+    assert ver_1["verdict"] == "INSUFFICIENT_EVIDENCE"

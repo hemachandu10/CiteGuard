@@ -502,10 +502,26 @@ def process_claims(
             if item["sentence_id"] not in identification_results
         ]
     )
+    configured_provider = getattr(llm, "provider", "unknown")
+    configured_model = getattr(llm, "model", "unknown")
+    used_provider = (
+        getattr(llm, "last_used_provider", configured_provider)
+        if completed_batches > 0
+        else None
+    )
+    used_model = (
+        getattr(llm, "last_used_model", configured_model)
+        if completed_batches > 0
+        else None
+    )
     return {
         "schema_version": "3A.1",
-        "provider": getattr(llm, "provider", "unknown"),
-        "model": getattr(llm, "model", "unknown"),
+        "provider": used_provider or configured_provider,
+        "model": used_model or configured_model,
+        "configured_provider": configured_provider,
+        "configured_model": configured_model,
+        "llm_actually_used": bool(completed_batches > 0 and logical_api_requests > 0 or used_provider),
+        "fallback_events": list(getattr(llm, "fallback_events", [])),
         "batch_size": batch_size,
         "pilot_mode": sentence_limit is not None,
         "pilot_sentence_limit": sentence_limit,

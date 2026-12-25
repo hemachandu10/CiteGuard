@@ -95,12 +95,16 @@ def build_verification_summary(
     stage2_result: dict[str, Any],
     verified_claims: list[dict[str, Any]],
     citation_aggregations: list[dict[str, Any]],
+    *,
+    max_claims_to_verify: int | None = None,
 ) -> dict[str, Any]:
     """Compute exact manuscript dashboard metrics without hardcoded placeholders."""
     cited_factual = 0
     uncited_factual = 0
     non_factual = 0
     uncertain_class = 0
+    evaluated_claims = 0
+    deferred_claims = 0
     supported = 0
     contradicted = 0
     insufficient = 0
@@ -124,6 +128,11 @@ def build_verification_summary(
 
         p1 = c.get("verification_pass_1") or {}
         status = p1.get("processing_status")
+        if c.get("deferred_by_limit") or status == ProcessingStatus.NOT_EVALUATED.value:
+            deferred_claims += 1
+            continue
+
+        evaluated_claims += 1
         if status == ProcessingStatus.SOURCE_UNAVAILABLE.value:
             unavailable += 1
             continue
@@ -151,6 +160,10 @@ def build_verification_summary(
     return {
         "total_extracted_sentences": len(stage2_result.get("sentences", [])),
         "total_atomic_claims": len(verified_claims),
+        "eligible_factual_claims": cited_factual + uncited_factual,
+        "max_claims_to_verify": max_claims_to_verify,
+        "evaluated_claims": evaluated_claims,
+        "deferred_claims": deferred_claims,
         "cited_factual_claims": cited_factual,
         "uncited_factual_claims": uncited_factual,
         "excluded_non_factual_statements": non_factual,

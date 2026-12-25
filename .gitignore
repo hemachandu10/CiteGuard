@@ -9,16 +9,20 @@ __pycache__/
 build/
 dist/
 
-# Local configuration and secrets
+# Local configuration, secrets, and certificates
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
 
-# Local data and logs
+# Local research data, retention manifests, caches, and logs
 data/uploads/*
 !data/uploads/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+data/processed/.retention/
 data/checkpoints/*
 !data/checkpoints/.gitkeep
 data/cache/*
@@ -28,10 +32,14 @@ data/reference_pdfs/*
 data/benchmarks/scifact/
 data/evaluation/demo_output/
 *.pdf
+*.db
+*.sqlite
+*.sqlite3
+*.tmp
 logs/
 *.log
 
-# Test and editor artifacts
+# Test, editor, and OS artifacts
 .pytest_cache/
 .coverage
 htmlcov/
@@ -39,3 +47,5 @@ htmlcov/
 .ruff_cache/
 .vscode/*
 !.vscode/settings.json
+.DS_Store
+Thumbs.db

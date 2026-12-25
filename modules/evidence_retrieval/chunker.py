@@ -16,6 +16,8 @@ def chunk_text(
     doi: str | None = None,
     source_url: str | None = None,
     source_title: str | None = None,
+    authors: str | None = None,
+    publication_date: str | None = None,
     availability_level: str = "FULL_TEXT",
 ) -> list[dict[str, Any]]:
     """Split text into overlapping character-window chunks respecting word boundaries."""
@@ -56,13 +58,22 @@ def chunk_text(
                     "doi": doi,
                     "source_url": source_url,
                     "source_title": source_title,
+                    "authors": authors,
+                    "publication_date": publication_date,
                     "availability_level": availability_level,
                 }
             )
             idx += 1
         if end >= n:
             break
-        start = max(start + 50, end - overlap)
+        next_start = max(start + 50, end - overlap)
+        # Snap start forward to a whitespace boundary so overlapping chunks
+        # never slice mid-word (which breaks BM25/TF-IDF token matching).
+        if next_start < n and not clean[next_start - 1].isspace():
+            ws_after = clean.find(" ", next_start, end)
+            if ws_after != -1:
+                next_start = ws_after + 1
+        start = next_start
     return chunks
 
 
@@ -75,6 +86,8 @@ def chunk_pages(
     doi: str | None = None,
     source_url: str | None = None,
     source_title: str | None = None,
+    authors: str | None = None,
+    publication_date: str | None = None,
     availability_level: str = "FULL_TEXT",
 ) -> list[dict[str, Any]]:
     """Chunk a list of {page_number, text} records while retaining exact page numbers."""
@@ -92,6 +105,8 @@ def chunk_pages(
                 doi=doi,
                 source_url=source_url,
                 source_title=source_title,
+                authors=authors,
+                publication_date=publication_date,
                 availability_level=availability_level,
             )
         )
