@@ -507,60 +507,105 @@ def _show_verification_section(result: dict[str, Any]) -> None:
         "NOT_EVALUATED": "—",
     }
 
+    _FRIENDLY_VERDICT = {
+        "SUPPORTED": "Supported",
+        "CONTRADICTED": "Contradicted",
+        "PARTIALLY_SUPPORTED": "Partially supported",
+        "INSUFFICIENT_EVIDENCE": "Insufficient evidence",
+        "CONFLICTING_VERIFICATION": "Conflicting evidence",
+        "SOURCE_UNAVAILABLE": "Source unavailable",
+        "EXTRACTION_FAILED": "Processing error",
+        "RETRIEVAL_FAILED": "Retrieval error",
+        "NOT_EVALUATED": "Not evaluated",
+    }
+
     def _render_claim_card(c: dict[str, Any]) -> None:
         p1 = c.get("verification_pass_1") or {}
         dual = c.get("dual_verification") or {}
-        status_label = c.get("final_verdict") or p1.get("processing_status") or "NOT_EVALUATED"
-        icon = _VERDICT_ICONS.get(str(status_label), "•")
-        with st.expander(f"{icon} `{c.get('atomic_claim_id')}` · **{status_label}** · {str(c.get('atomic_claim_text', ''))[:90]}"):
-            st.markdown(f"**Atomic claim:** {c.get('atomic_claim_text')}")
-            st.markdown(f"**Original sentence (Page {c.get('page_number')}, Para `{c.get('paragraph_id')}`):** {c.get('original_sentence')}")
-            st.caption(
-                f"Citation markers: {', '.join(c.get('attributed_citation_markers') or []) or 'None'} · "
-                f"Ref IDs: {', '.join(c.get('attributed_reference_ids') or []) or 'None'} · "
-                f"Attribution: `{c.get('attribution_status')}` · "
-                f"Status: `{p1.get('processing_status')}` · "
-                f"Availability: `{p1.get('availability_level')}`"
-            )
-            if p1.get("evidence_source_title") or p1.get("evidence_url"):
-                meta_parts = [f"DOI: {p1.get('evidence_doi') or 'N/A'}", f"Page: {p1.get('evidence_page') or 'N/A'}"]
-                if p1.get("evidence_authors"):
-                    meta_parts.append(f"Authors: {p1['evidence_authors']}")
-                if p1.get("evidence_publication_date"):
-                    meta_parts.append(f"Date: {p1['evidence_publication_date']}")
-                st.write(
-                    f"**Evidence source:** {p1.get('evidence_source_title') or 'Web/Scholarly source'} "
-                    f"({' · '.join(meta_parts)})"
-                )
-                if p1.get("evidence_url") and str(p1["evidence_url"]).startswith(("http://", "https://")):
-                    st.caption(f"Source URL: {p1['evidence_url']}")
+        raw_status = str(c.get("final_verdict") or p1.get("processing_status") or "NOT_EVALUATED")
+        friendly_status = _FRIENDLY_VERDICT.get(raw_status, raw_status.replace("_", " ").capitalize())
+        icon = _VERDICT_ICONS.get(raw_status, "•")
+        markers = ", ".join(c.get("attributed_citation_markers") or []) or "None (uncited)"
+        source_title = p1.get("evidence_source_title") or ""
+        citation_line = f"{markers} — {source_title}" if source_title else markers
+        mismatches = p1.get("mismatch_categories") or []
+
+        with st.expander(f"{icon} **{friendly_status}** · {str(c.get('atomic_claim_text', ''))[:95]}"):
+            # 1. Original claim
+            st.markdown(f"**Original claim:** {c.get('atomic_claim_text')}")
+            # 2. Citation
+            st.markdown(f"**Citation:** {citation_line}")
+            # 3. Verdict
+            st.markdown(f"**Verdict:** {icon} {friendly_status}")
+            # 4. Key evidence (one concise quote with source)
             if p1.get("evidence_quote"):
-                st.info(
-                    f"Quote (verified={p1.get('quote_verified_in_source')}): \"{p1.get('evidence_quote')}\""
-                )
-            if p1.get("attribute_comparisons"):
-                st.markdown("**Scientific attribute comparisons**")
-                st.dataframe(p1["attribute_comparisons"], hide_index=True)
-            if p1.get("mismatch_categories"):
-                st.write("**Mismatch categories:** " + ", ".join(p1["mismatch_categories"]))
-            if p1.get("explanation"):
-                st.write("**Explanation:** " + str(p1["explanation"]))
+                short_quote = str(p1["evidence_quote"]).strip()
+                if len(short_quote) > 360:
+                    short_quote = short_quote[:357] + "..."
+                src_label = f" ({source_title})" if source_title else ""
+                st.info(f"**Key evidence{src_label}:** \"{short_quote}\"")
+            elif raw_status == "SOURCE_UNAVAILABLE":
+                st.caption("**Key evidence:** Cited or scholarly source could not be accessed.")
+            # 5. Main issue (only when a mismatch exists)
+            if mismatches:
+                readable_issues = ", ".join(m.replace("_", " ").capitalize() for m in mismatches)
+                st.markdown(f"**Main issue:** {readable_issues}")
+            # 6. Suggested correction (or honest human-review note)
             if p1.get("correction_suggestion"):
-                st.success("**Suggested correction:** " + str(p1["correction_suggestion"]))
-            if dual.get("triggered"):
-                st.markdown("**Dual verification result**")
-                s2 = dual.get("second_result") or {}
-                st.write(
-                    f"Agreement: `{dual.get('agreement_status')}` · "
-                    f"Evidence independence: `{dual.get('evidence_independence')}` · "
-                    f"Model independence: `{dual.get('model_independence')}` · "
-                    f"Pass 1: `{p1.get('verdict')}` · Pass 2: `{s2.get('verdict')}`"
+                st.success(f"**Suggested correction:** {p1['correction_suggestion']}")
+            elif raw_status in ("CONTRADICTED", "INSUFFICIENT_EVIDENCE", "CONFLICTING_VERIFICATION"):
+                st.caption("**Suggested correction:** Human review required before editing this claim.")
+
+            if dual.get("triggered") and dual.get("agreement_status") == "DISAGREEMENT":
+                st.warning(
+                    "Disputed result: two verification passes disagreed. Human review is recommended."
                 )
-                if s2.get("explanation"):
-                    st.caption(f"Pass 2 explanation: {s2.get('explanation')}")
-            if c.get("recommended_sources"):
-                st.markdown("**Recommended scholarly sources**")
-                st.dataframe(c["recommended_sources"], hide_index=True)
+
+            # Optional technical details tucked out of the normal view
+            with st.expander("Technical Details", expanded=False):
+                st.markdown(
+                    f"**Claim ID:** `{c.get('atomic_claim_id')}` · "
+                    f"**Page:** {c.get('page_number')} · **Paragraph:** `{c.get('paragraph_id')}`"
+                )
+                st.markdown(f"**Original sentence:** {c.get('original_sentence')}")
+                st.caption(
+                    f"Ref IDs: {', '.join(c.get('attributed_reference_ids') or []) or 'None'} · "
+                    f"Attribution: `{c.get('attribution_status')}` · "
+                    f"Processing status: `{p1.get('processing_status')}` · "
+                    f"Availability: `{p1.get('availability_level')}` · "
+                    f"Quote verified: `{p1.get('quote_verified_in_source')}`"
+                )
+                if p1.get("evidence_doi") or p1.get("evidence_url") or p1.get("evidence_authors"):
+                    meta_parts = [
+                        f"DOI: {p1.get('evidence_doi') or 'N/A'}",
+                        f"Page: {p1.get('evidence_page') or 'N/A'}",
+                    ]
+                    if p1.get("evidence_authors"):
+                        meta_parts.append(f"Authors: {p1['evidence_authors']}")
+                    if p1.get("evidence_publication_date"):
+                        meta_parts.append(f"Date: {p1['evidence_publication_date']}")
+                    st.caption("Source metadata: " + " · ".join(meta_parts))
+                    if p1.get("evidence_url") and str(p1["evidence_url"]).startswith(("http://", "https://")):
+                        st.caption(f"Source URL: {p1['evidence_url']}")
+                if p1.get("explanation"):
+                    st.write("**Detailed explanation:** " + str(p1["explanation"]))
+                if p1.get("attribute_comparisons"):
+                    st.markdown("**Scientific attribute comparisons**")
+                    st.dataframe(p1["attribute_comparisons"], hide_index=True)
+                if dual.get("triggered"):
+                    s2 = dual.get("second_result") or {}
+                    st.markdown("**Dual verification details**")
+                    st.write(
+                        f"Agreement: `{dual.get('agreement_status')}` · "
+                        f"Evidence independence: `{dual.get('evidence_independence')}` · "
+                        f"Model independence: `{dual.get('model_independence')}` · "
+                        f"Pass 1: `{p1.get('verdict')}` · Pass 2: `{s2.get('verdict')}`"
+                    )
+                    if s2.get("explanation"):
+                        st.caption(f"Pass 2 explanation: {s2.get('explanation')}")
+                if c.get("recommended_sources"):
+                    st.markdown("**Recommended scholarly sources**")
+                    st.dataframe(c["recommended_sources"], hide_index=True)
 
     with v_cited:
         if cited:
