@@ -59,6 +59,80 @@ def _clamp_conf(value: Any, default: float = 0.5) -> float:
         return default
 
 
+_GENERIC_STOPWORDS = {
+    "the", "and", "for", "that", "this", "with", "from", "are", "was", "were",
+    "have", "has", "had", "been", "being", "not", "but", "can", "could", "will",
+    "would", "may", "might", "should", "also", "more", "most", "less", "than",
+    "then", "when", "where", "which", "while", "what", "who", "into", "over",
+    "under", "between", "among", "after", "before", "during", "through", "about",
+    "their", "there", "these", "those", "such", "only", "both", "each", "other",
+    "some", "many", "very", "used", "using", "based", "found", "show", "showed",
+    "shows", "shown", "reported", "reports", "report", "results", "result",
+    "study", "studies", "paper", "estimated", "estimate", "confidence", "full",
+    "total", "level", "rate", "rates", "value", "values", "high", "higher",
+    "low", "lower", "significant", "significantly", "across", "within", "without",
+}
+
+
+def _topic_tokens(text: str) -> set[str]:
+    """Extract normalized topical content tokens excluding generic filler words."""
+    tokens: set[str] = set()
+    for raw in re.findall(r"[a-z]{3,}", (text or "").lower()):
+        if raw in _GENERIC_STOPWORDS:
+            continue
+        tok = raw
+        if len(tok) > 5 and tok.endswith("ies"):
+            tok = tok[:-3] + "y"
+        elif len(tok) > 5 and tok.endswith("ing"):
+            tok = tok[:-3]
+        elif len(tok) > 4 and tok.endswith("ed"):
+            tok = tok[:-2]
+        elif len(tok) > 4 and tok.endswith("s") and not tok.endswith("ss"):
+            tok = tok[:-1]
+        if tok not in _GENERIC_STOPWORDS and len(tok) >= 3:
+            tokens.add(tok)
+    return tokens
+
+
+def assess_topical_relevance(
+    claim_text: str,
+    evidence_text: str,
+    source_title: str = "",
+    original_sentence: str = "",
+) -> dict[str, Any]:
+    """Evaluate topical overlap so unrelated papers cannot trigger numeric swaps.
+
+    Uses `original_sentence` (when provided) to preserve domain nouns lost during
+    atomic claim decomposition. Never awards HIGH relevance on only 1-2 shared
+    tokens when the claim context has 4+ topical terms.
+    """
+    full_claim_context = f"{original_sentence} {claim_text}".strip() if original_sentence else claim_text
+    c_toks = _topic_tokens(full_claim_context)
+    e_toks = _topic_tokens(f"{source_title} {evidence_text}")
+    if not c_toks:
+        return {"level": "LOW", "score": 0.0, "shared_terms": []}
+    shared = sorted(c_toks & e_toks)
+    coverage = len(shared) / len(c_toks)
+
+    if len(c_toks) >= 4 and len(shared) <= 2:
+        # Prevent 2 generic overlapping tokens (e.g. 'corpus', 'reproduce') from
+        # certifying an unrelated paper as HIGH/MODERATE relevance.
+        level = "LOW"
+    elif (len(shared) >= 3 and coverage >= 0.4) or (len(shared) >= 4 and coverage >= 0.3):
+        level = "HIGH"
+    elif len(shared) >= 2 and coverage >= 0.55 and len(c_toks) <= 3:
+        level = "MODERATE"
+    elif len(shared) >= 3 and coverage >= 0.2:
+        level = "MODERATE"
+    else:
+        level = "LOW"
+    return {
+        "level": level,
+        "score": round(coverage, 3),
+        "shared_terms": shared[:8],
+    }
+
+
 def _best_evidence_sentence(claim_text: str, evidence_text: str) -> str:
     """Select the single most relevant sentence from a passage as a verbatim quote."""
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", (evidence_text or "").strip()) if s.strip()]
@@ -113,14 +187,20 @@ def verify_atomic_claim(
         }
 
     claim_text = str(claim.get("atomic_claim_text", ""))
+    orig_sentence = str(claim.get("original_sentence") or "")
     top = evidence_passages[0]
     combined_text = "\n\n".join(p.get("text", "") for p in evidence_passages[:3] if p.get("text"))
     evidence_text = top.get("text", "")
+    relevance = assess_topical_relevance(
+        claim_text,
+        combined_text,
+        source_title=str(top.get("source_title") or ""),
+        original_sentence=orig_sentence,
+    )
 
     # 1. Scientific attribute alignment (Contribution 1)
     if use_attribute_alignment:
         alignment = align_scientific_attributes(claim_text, evidence_text)
-        # If top passage lacks attributes but secondary retrieved passages have them, refine.
         if (
             not alignment["attribute_comparisons"]
             and len(evidence_passages) > 1
@@ -142,8 +222,20 @@ def verify_atomic_claim(
     adapter = nli_adapter or NLIAdapter()
     nli_res = adapter.predict(claim_text, evidence_text)
 
-    # 3. Combine deterministic signals
-    if use_attribute_alignment and alignment["attribute_comparisons"]:
+    # 3. Combine deterministic signals with topical relevance safety gate
+    if relevance["level"] == "LOW" and cache_role == "uncited_pass1":
+        # Never allow an unrelated uncited paper to contradict or numerically overwrite a claim.
+        verdict = AtomicVerdict.INSUFFICIENT_EVIDENCE.value
+        confidence = min(0.35, float(nli_res.get("confidence", 0.3)))
+        mismatches = []
+        correction = None
+        explanation = (
+            "Retrieved scholarly source appears only weakly related to this claim "
+            f"(shared terms: {len(relevance['shared_terms'])}). "
+            "Human review is required before treating it as evidence or modifying values."
+        )
+        alignment_comps = []
+    elif use_attribute_alignment and alignment["attribute_comparisons"]:
         attr_v = alignment["suggested_verdict"]
         if attr_v == AtomicVerdict.CONTRADICTED.value:
             verdict = AtomicVerdict.CONTRADICTED.value
@@ -154,20 +246,36 @@ def verify_atomic_claim(
         else:
             verdict = attr_v
             confidence = max(0.55, nli_res.get("confidence", 0.5))
+        mismatches = list(alignment["mismatch_categories"])
+        # Gate automatic numerical replacements when topical relevance is LOW.
+        correction = (
+            None
+            if relevance["level"] == "LOW" and "NUMERICAL_MISMATCH" in mismatches
+            else alignment.get("correction_suggestion")
+        )
+        alignment_comps = alignment["attribute_comparisons"]
+        explanation = ""
     else:
         verdict = nli_res["verdict"]
         confidence = nli_res["confidence"]
+        mismatches = list(alignment["mismatch_categories"])
+        correction = None if relevance["level"] == "LOW" else alignment.get("correction_suggestion")
+        alignment_comps = alignment["attribute_comparisons"]
+        explanation = ""
 
-    mismatches = list(alignment["mismatch_categories"])
-    correction = alignment.get("correction_suggestion")
     quote_source_text = combined_text if len(evidence_passages) > 1 else evidence_text
     quote = _best_evidence_sentence(claim_text, quote_source_text)
     quote_ok, _, _ = verify_quote_in_source(quote, quote_source_text)
-    explanation_parts = [nli_res["explanation"]]
-    for comp in alignment["attribute_comparisons"]:
-        if comp["status"] in ("MISMATCH", "INSUFFICIENT"):
-            explanation_parts.append(comp["note"])
-    explanation = " ".join(explanation_parts)
+    if not explanation:
+        explanation_parts = [nli_res["explanation"]]
+        for comp in alignment_comps:
+            if comp["status"] in ("MISMATCH", "INSUFFICIENT"):
+                explanation_parts.append(comp["note"])
+        if relevance["level"] == "LOW" and "NUMERICAL_MISMATCH" in mismatches:
+            explanation_parts.append(
+                "Automatic numerical replacement withheld because topical overlap with the source is low."
+            )
+        explanation = " ".join(explanation_parts)
     method = f"{adapter.backend}+attribute_alignment" if use_attribute_alignment else adapter.backend
     used_provider = None
     used_model = None
@@ -241,8 +349,10 @@ def verify_atomic_claim(
         "retrieval_backend": top.get("retrieval_backend"),
         "availability_level": top.get("availability_level", "FULL_TEXT"),
         "mismatch_categories": mismatches,
-        "attribute_comparisons": alignment["attribute_comparisons"],
+        "attribute_comparisons": alignment_comps,
         "alignment_score": alignment["alignment_score"],
+        "evidence_relevance": relevance["level"],
+        "evidence_relevance_score": relevance["score"],
         "nli_result": nli_res,
         "explanation": explanation,
         "correction_suggestion": correction,

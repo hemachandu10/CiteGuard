@@ -331,4 +331,4 @@ def test_streamlit_ui_separates_evaluated_and_deferred_claims(tmp_path: Path, mo
     assert any("2 of 4 eligible claims evaluated" in info.value for info in app.info)
     assert any("2 eligible claim(s) were not evaluated" in w.value for w in app.warning)
     assert any(exp.label == "Not Evaluated Claims" for exp in app.expander)
-    assert any("Cited Factual (2)" == t.label for t in app.tabs)
+    assert any(t.label == "All Claims (4)" for t in app.tabs)

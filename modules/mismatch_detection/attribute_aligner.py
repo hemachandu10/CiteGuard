@@ -36,8 +36,83 @@ def _pct_close(a: float, b: float, tol: float = 0.05) -> bool:
     return abs(a - b) <= tol
 
 
+_INCOMPATIBLE_CONTEXT_CATEGORIES = {
+    MismatchCategory.OUTCOME_MISMATCH.value,
+    MismatchCategory.EXPERIMENTAL_CONDITION_MISMATCH.value,
+    MismatchCategory.POPULATION_MISMATCH.value,
+    MismatchCategory.TEMPORAL_MISMATCH.value,
+    MismatchCategory.INTERVENTION_MISMATCH.value,
+}
+
+_CI_RE = re.compile(
+    r"(\d+(?:\.\d+)?%?)\s*CI[:\s]+(\d+(?:\.\d+)?%?)\s*(?:to|[-–])\s*(\d+(?:\.\d+)?%?)",
+    re.IGNORECASE,
+)
+
+_DURATION_RE = re.compile(
+    r"\b(?:over|for|after|within|during)\s+(?:the\s+(?:past|next|first|last)\s+)?(\d+(?:\.\d+)?)\s*(day|week|month|year)s?\b",
+    re.IGNORECASE,
+)
+
+_CONDITION_CONTRASTS: tuple[tuple[str, str], ...] = (
+    ("indoor", "outdoor"),
+    ("low-light", "daylight"),
+    ("low-light", "bright"),
+    ("in vivo", "in vitro"),
+    ("synthetic", "real-world"),
+    ("controlled", "observational"),
+    ("training", "test"),
+    ("retrospective", "prospective"),
+)
+
+
+def _extract_cis(text: str) -> list[dict[str, str]]:
+    out = []
+    for m in _CI_RE.finditer(text or ""):
+        out.append({
+            "raw": m.group(0),
+            "level": m.group(1),
+            "low": m.group(2),
+            "high": m.group(3),
+        })
+    return out
+
+
+def _extract_durations(text: str) -> list[tuple[float, str]]:
+    out = []
+    for m in _DURATION_RE.finditer(text or ""):
+        out.append((float(m.group(1)), m.group(2).lower()))
+    return out
+
+
+def _detect_condition_contrast(claim_text: str, evidence_text: str) -> tuple[str, str] | None:
+    cl = (claim_text or "").lower()
+    ev = (evidence_text or "").lower()
+    for a, b in _CONDITION_CONTRASTS:
+        if a in cl and b in ev and a not in ev:
+            return (a, b)
+        if b in cl and a in ev and b not in ev:
+            return (b, a)
+    return None
+
+
 def _build_correction(claim_text: str, comparisons: list[dict[str, Any]]) -> str | None:
-    """Suggest a minimal, evidence-grounded correction when exact evidence values exist."""
+    """Suggest a minimal, evidence-grounded correction when exact evidence values exist.
+
+    Safety rule: NEVER generate an automatic numerical replacement when outcome,
+    population, intervention, experimental condition, timeframe, or confidence
+    interval context is incompatible.
+    """
+    if any(
+        comp.get("status") == "MISMATCH"
+        and (
+            comp.get("mismatch_category") in _INCOMPATIBLE_CONTEXT_CATEGORIES
+            or comp.get("attribute") == "confidence_interval"
+        )
+        for comp in comparisons
+    ):
+        return None
+
     suggested = claim_text
     changed = False
 
@@ -138,12 +213,64 @@ def align_scientific_attributes(
             if category and category not in mismatches:
                 mismatches.append(category)
 
-    # 1. Numerical values / percentages
+    # 1. Confidence intervals (paired linked measurements — never mix bounds with point estimates!)
+    c_cis = _extract_cis(claim_text)
+    e_cis = _extract_cis(evidence_text)
+    ci_numbers_covered: set[float] = set()
+    if c_cis:
+        for cci in c_cis:
+            for tok in (cci["level"], cci["low"], cci["high"]):
+                mnum = re.match(r"(\d+(?:\.\d+)?)", tok)
+                if mnum:
+                    ci_numbers_covered.add(float(mnum.group(1)))
+        if e_cis:
+            c0, e0 = c_cis[0], e_cis[0]
+            if (c0["level"], c0["low"], c0["high"]) == (e0["level"], e0["low"], e0["high"]):
+                _add("confidence_interval", c0["raw"], e0["raw"], "MATCH", None, "Confidence interval matches evidence.")
+            else:
+                _add(
+                    "confidence_interval",
+                    c0["raw"],
+                    e0["raw"],
+                    "MISMATCH",
+                    MismatchCategory.NUMERICAL_MISMATCH.value,
+                    f"Claim confidence interval ({c0['raw']}) differs from evidence ({e0['raw']}); human review required.",
+                )
+
+    # 1b. Explicit duration / observation-period contrast
+    c_durs = _extract_durations(claim_text)
+    e_durs = _extract_durations(evidence_text)
+    if c_durs and e_durs:
+        if c_durs[0] != e_durs[0]:
+            _add(
+                "observation_period",
+                f"{_fmt_num(c_durs[0][0])} {c_durs[0][1]}(s)",
+                f"{_fmt_num(e_durs[0][0])} {e_durs[0][1]}(s)",
+                "MISMATCH",
+                MismatchCategory.TEMPORAL_MISMATCH.value,
+                f"Observation period differs ({_fmt_num(c_durs[0][0])} {c_durs[0][1]}(s) vs {_fmt_num(e_durs[0][0])} {e_durs[0][1]}(s)).",
+            )
+
+    # 1c. Explicit experimental condition contrast (e.g. indoor/low-light vs outdoor/daylight)
+    cond_diff = _detect_condition_contrast(claim_text, evidence_text)
+    if cond_diff is not None:
+        _add(
+            "experimental_condition",
+            cond_diff[0],
+            cond_diff[1],
+            "MISMATCH",
+            MismatchCategory.EXPERIMENTAL_CONDITION_MISMATCH.value,
+            f"Experimental condition differs: claim specifies '{cond_diff[0]}', whereas evidence specifies '{cond_diff[1]}'.",
+        )
+
+    # 1d. Numerical values / percentages (skip numbers already verified inside paired CIs)
     c_pcts = ca.get("percentages", [])
     e_pcts = ea.get("percentages", [])
     if c_pcts:
         if e_pcts:
             for cp in c_pcts:
+                if cp in ci_numbers_covered:
+                    continue
                 if any(_pct_close(cp, ep) for ep in e_pcts):
                     _add(
                         "numerical_value",

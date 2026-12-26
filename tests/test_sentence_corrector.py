@@ -372,13 +372,13 @@ def test_pipeline_and_all_four_reports_include_sentence_corrections():
     assert j["verification"]["sentence_corrections"][0]["original_sentence_id"] == "S1"
 
     md = render_markdown_report(full)
-    assert "Sentence-Level Suggested Corrections" in md
-    assert "PARTIALLY_CORRECTED" in md
+    assert "Suggested Sentence Improvements" in md
+    assert "Partially corrected" in md
     assert "92% accuracy" in md
 
     html_doc = render_html_report(full)
-    assert "Sentence-Level Suggested Corrections" in html_doc
-    assert "PARTIALLY_CORRECTED" in html_doc
+    assert "Suggested Sentence Improvements" in html_doc
+    assert "Partially corrected" in html_doc
 
     pdf_bytes = render_pdf_report(full)
     assert pdf_bytes.startswith(b"%PDF")

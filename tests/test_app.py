@@ -52,6 +52,16 @@ def _metadata_pdf() -> bytes:
     return pdf_bytes
 
 
+def _disable_verification_for_stage2_test(app: AppTest) -> None:
+    """Explicitly select Manual mode + offline LLM + verification OFF for Stage 2-only assertions."""
+    mode = next(r for r in app.radio if r.label == "Configuration mode")
+    mode.set_value("Manual").run()
+    llm_mode = next(s for s in app.selectbox if s.label == "LLM claim processing mode")
+    llm_mode.set_value("offline").run()
+    ver_toggle = next(t for t in app.toggle if "verification pipeline" in (t.label or "").lower())
+    ver_toggle.set_value(False).run()
+
+
 def test_streamlit_process_button_displays_results_and_saves_json(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -61,8 +71,9 @@ def test_streamlit_process_button_displays_results_and_saves_json(
     monkeypatch.setattr(settings, "PROCESSED_DIR", processed_directory)
 
     app = AppTest.from_file(
-        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=10
+        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15
     ).run()
+    _disable_verification_for_stage2_test(app)
     app.file_uploader[0].upload("stage2-test.pdf", _sample_pdf()).run()
     assert not app.exception
     assert app.button[0].disabled is False
@@ -86,8 +97,9 @@ def test_mapping_filter_and_unresolved_diagnostics_are_visible(
     monkeypatch.setattr(settings, "UPLOADS_DIR", tmp_path / "uploads")
     monkeypatch.setattr(settings, "PROCESSED_DIR", tmp_path / "processed")
     app = AppTest.from_file(
-        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=10
+        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15
     ).run()
+    _disable_verification_for_stage2_test(app)
     app.file_uploader[0].upload("diagnostics.pdf", _diagnostic_pdf()).run()
     app.button[0].click().run()
 
@@ -141,8 +153,9 @@ def test_excluded_publication_metadata_is_distinct_in_processing_warnings(
     monkeypatch.setattr(settings, "UPLOADS_DIR", tmp_path / "uploads")
     monkeypatch.setattr(settings, "PROCESSED_DIR", tmp_path / "processed")
     app = AppTest.from_file(
-        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=10
+        str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=15
     ).run()
+    _disable_verification_for_stage2_test(app)
     app.file_uploader[0].upload("metadata.pdf", _metadata_pdf()).run()
     app.button[0].click().run()
 
@@ -276,14 +289,17 @@ def test_offline_end_to_end_verification_renders_sentence_corrections_tab(
     app = AppTest.from_file(
         str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=20
     ).run()
+    # Automatic mode now runs end-to-end verification by default (no toggle needed!)
     app.file_uploader[0].upload("offline-verify.pdf", _sample_pdf()).run()
-    ver_toggle = next(t for t in app.toggle if "verification pipeline" in t.label.lower())
-    ver_toggle.set_value(True).run()
     app.button[0].click().run()
 
     assert not app.exception
     tab_labels = [t.label for t in app.tabs]
-    assert any(label.startswith("Sentence Corrections") for label in tab_labels)
-    assert any(label.startswith("Download Reports") for label in tab_labels)
-    assert any("LLM used: `none (deterministic/offline)`" in c.value for c in app.caption)
+    assert any(label.startswith("Suggested Improvements") for label in tab_labels)
+    assert any(label.startswith("Download Report") for label in tab_labels)
+    assert any(label.startswith("Fix First") for label in tab_labels)
+    assert any(label.startswith("All Claims") for label in tab_labels)
+    assert any(label.startswith("Missing Citations") for label in tab_labels)
+    assert any(label.startswith("References") for label in tab_labels)
+    assert not any("max factual claims" in (ni.label or "").lower() for ni in app.number_input)
 

@@ -195,13 +195,33 @@ def _reconstruct_sentence_deterministic(
             segments.append(_ensure_sentence_period(_strip_trailing_period_and_marker(claim_text)))
             continue
 
-        # 4. CONTRADICTED -> apply deterministic evidence-grounded correction if available
+        # 4. CONTRADICTED -> apply deterministic evidence-grounded correction ONLY if
+        # attribution is unambiguous and evidence relevance is not LOW.
         if verdict == AtomicVerdict.CONTRADICTED.value:
             suggestion = (p1.get("correction_suggestion") or "").strip()
             if attr_status == "AMBIGUOUS":
                 needs_human_review = True
                 notes.append(
                     f"{claim.get('atomic_claim_id')}: Contradicted claim has ambiguous citation attribution; review before editing."
+                )
+                continue
+            if p1.get("evidence_relevance") == "LOW":
+                needs_human_review = True
+                notes.append(
+                    f"{claim.get('atomic_claim_id')}: Retrieved evidence has low topical relevance; automatic correction withheld for human review."
+                )
+                continue
+            incompatible_ctx = {
+                MismatchCategory.OUTCOME_MISMATCH.value,
+                MismatchCategory.EXPERIMENTAL_CONDITION_MISMATCH.value,
+                MismatchCategory.POPULATION_MISMATCH.value,
+                MismatchCategory.TEMPORAL_MISMATCH.value,
+                MismatchCategory.INTERVENTION_MISMATCH.value,
+            }
+            if incompatible_ctx.intersection(mismatches):
+                needs_human_review = True
+                notes.append(
+                    f"{claim.get('atomic_claim_id')}: Incompatible measurement context ({', '.join(sorted(incompatible_ctx.intersection(mismatches)))}); automatic correction withheld for human review."
                 )
                 continue
             if suggestion and suggestion != claim_text:

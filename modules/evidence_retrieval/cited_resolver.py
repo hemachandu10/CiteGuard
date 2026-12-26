@@ -299,6 +299,7 @@ def resolve_cited_reference(
     *,
     local_pdf_dir: Path | None = None,
     allow_online: bool = False,
+    allow_direct_url: bool = True,
     cache_dir: Path | None = None,
     provided_evidence_map: dict[str, dict[str, Any]] | None = None,
     search_fn: Callable[..., list[dict[str, Any]]] = search_multi_source,
@@ -370,7 +371,7 @@ def resolve_cited_reference(
                 "reason": f"Failed to extract local PDF: {error}",
             }
 
-    if not allow_online:
+    if not allow_online and not allow_direct_url:
         return {
             "reference_id": ref_id,
             "status": "SOURCE_UNAVAILABLE",
@@ -380,12 +381,12 @@ def resolve_cited_reference(
             "doi": doi,
             "url": None,
             "pages": [],
-            "reason": "Exact referenced paper not available locally and online lookup is disabled.",
+            "reason": "Online scholarly search and direct URL retrieval are disabled.",
         }
 
-    # 3a. Direct arXiv PDF
+    # 3a. Direct arXiv PDF (only when online scholarly search is enabled)
     arxiv_m = _ARXIV_ID_RE.search(raw)
-    if arxiv_m:
+    if allow_online and arxiv_m:
         aid = arxiv_m.group(1)
         pages = _fetch_arxiv_pdf_pages(aid)
         if pages:
@@ -402,7 +403,7 @@ def resolve_cited_reference(
             }
 
     # 3b. Unpaywall OA PDF
-    if doi:
+    if allow_online and doi:
         pages, pdf_url = _fetch_unpaywall_pdf_pages(doi)
         if pages:
             return {
@@ -418,29 +419,28 @@ def resolve_cited_reference(
             }
 
     # 3c. Direct HTTP/HTTPS webpage or PDF URL embedded in the reference.
-    # Skips bare doi.org/arxiv.org landing URLs if already handled, while
-    # fetching regular article/blog/report URLs such as https://gptzero.me/news/neurips/.
-    direct_urls = _extract_reference_urls(reference)
-    for direct_url in direct_urls:
-        fetched = _fetch_direct_url(direct_url)
-        if fetched:
-            return {
-                "reference_id": ref_id,
-                "status": "AVAILABLE",
-                "availability_level": fetched["availability_level"],
-                "source_type": fetched["source_type"],
-                "title": fetched["title"] or title or raw[:120],
-                "authors": fetched["authors"] or reference.get("authors"),
-                "publication_date": fetched["publication_date"] or reference.get("publication_year"),
-                "doi": doi,
-                "url": fetched["url"],
-                "pages": fetched["pages"],
-                "reason": None,
-            }
+    if allow_direct_url:
+        direct_urls = _extract_reference_urls(reference)
+        for direct_url in direct_urls:
+            fetched = _fetch_direct_url(direct_url)
+            if fetched:
+                return {
+                    "reference_id": ref_id,
+                    "status": "AVAILABLE",
+                    "availability_level": fetched["availability_level"],
+                    "source_type": fetched["source_type"],
+                    "title": fetched["title"] or title or raw[:120],
+                    "authors": fetched["authors"] or reference.get("authors"),
+                    "publication_date": fetched["publication_date"] or reference.get("publication_year"),
+                    "doi": doi,
+                    "url": fetched["url"],
+                    "pages": fetched["pages"],
+                    "reason": None,
+                }
 
     # 3d. Title-guarded multi-source search
     query = title or re.sub(r"[^\w\s]", " ", raw).strip()[:160]
-    if query:
+    if query and allow_online:
         hits = search_fn(
             query,
             sources=SCHOLARLY_SOURCES,
